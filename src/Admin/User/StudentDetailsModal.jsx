@@ -1,9 +1,11 @@
-import React from "react";
-import { X, BookOpen } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { X, BookOpen, Pencil } from "lucide-react";
 import {
   useGetStudentProfileQuery,
   useGetEnrollmentsQuery,
+  useUpdateStudentNameMutation,
 } from "../../Api/adminApi";
+import { toast } from "react-hot-toast";
 
 const SOURCE_LABELS = {
   purchase: "Purchase",
@@ -25,6 +27,16 @@ const formatDate = (value) => {
 
 const StudentDetailsModal = ({ isOpen, onClose, student }) => {
   const isActive = isOpen && !!student;
+
+  const [updateName, { isLoading: isSavingName }] = useUpdateStudentNameMutation();
+  const [editingName, setEditingName] = useState(false);
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+
+  // Never carry an open edit form over to another student.
+  useEffect(() => {
+    setEditingName(false);
+  }, [student?.id, isOpen]);
 
   const { data: studentDetails } = useGetStudentProfileQuery(student?.id, {
     skip: !isActive,
@@ -66,15 +78,96 @@ const StudentDetailsModal = ({ isOpen, onClose, student }) => {
           {/* Info Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="flex flex-col gap-2">
-              <label className="text-neutral-950 text-sm font-normal arimo-font">
-                Full Name
-              </label>
-              <div className="px-3 py-3.5 bg-gray-50 rounded-lg text-neutral-950 text-base arimo-font border border-black/5">
-                {studentDetails
-                  ? `${studentDetails.user.first_name} ${studentDetails.user.last_name}`.trim() ||
-                  studentDetails.user.email.split("@")[0]
-                  : student.name}
+              <div className="flex items-center justify-between">
+                <label className="text-neutral-950 text-sm font-normal arimo-font">
+                  Full Name
+                </label>
+                {studentDetails && !editingName && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFirstName(studentDetails.user.first_name || "");
+                      setLastName(studentDetails.user.last_name || "");
+                      setEditingName(true);
+                    }}
+                    className="inline-flex items-center gap-1 text-xs font-medium text-[#7AA4A5] hover:underline"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                    Edit
+                  </button>
+                )}
               </div>
+              {editingName ? (
+                <form
+                  className="flex flex-col gap-2"
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    if (!firstName.trim()) {
+                      toast.error("First name is required.");
+                      return;
+                    }
+                    try {
+                      await updateName({
+                        id: student.id,
+                        firstName: firstName.trim(),
+                        lastName: lastName.trim(),
+                      }).unwrap();
+                      toast.success("Name updated. New certificates will use this name.");
+                      setEditingName(false);
+                    } catch (err) {
+                      toast.error(
+                        err?.data?.first_name?.[0] ||
+                          err?.data?.last_name?.[0] ||
+                          "Could not update the name. Please try again.",
+                      );
+                    }
+                  }}
+                >
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      value={firstName}
+                      onChange={(e) => setFirstName(e.target.value)}
+                      placeholder="First name"
+                      maxLength={150}
+                      autoFocus
+                      className="px-3 py-2.5 bg-white rounded-lg text-neutral-950 text-base arimo-font border border-black/15 focus:outline-none focus:border-[#7AA4A5]"
+                    />
+                    <input
+                      value={lastName}
+                      onChange={(e) => setLastName(e.target.value)}
+                      placeholder="Last name"
+                      maxLength={150}
+                      className="px-3 py-2.5 bg-white rounded-lg text-neutral-950 text-base arimo-font border border-black/15 focus:outline-none focus:border-[#7AA4A5]"
+                    />
+                  </div>
+                  <p className="text-xs text-neutral-500 arimo-font">
+                    This is the name printed on certificates.
+                  </p>
+                  <div className="flex justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setEditingName(false)}
+                      className="px-3 py-1.5 rounded-lg text-sm text-neutral-600 hover:bg-gray-100"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={isSavingName}
+                      className="px-3 py-1.5 rounded-lg text-sm text-white bg-[#7AA4A5] hover:opacity-90 disabled:opacity-50"
+                    >
+                      {isSavingName ? "Saving..." : "Save name"}
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <div className="px-3 py-3.5 bg-gray-50 rounded-lg text-neutral-950 text-base arimo-font border border-black/5">
+                  {studentDetails
+                    ? `${studentDetails.user.first_name} ${studentDetails.user.last_name}`.trim() ||
+                    studentDetails.user.email.split("@")[0]
+                    : student.name}
+                </div>
+              )}
             </div>
             <div className="flex flex-col gap-2">
               <label className="text-neutral-950 text-sm font-normal arimo-font">

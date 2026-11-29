@@ -1,6 +1,10 @@
 import React, { useState, useEffect } from "react";
 import { User, Calendar, CheckCircle2, XCircle, Search, Mail, Loader2, Award, Phone, UserPlus } from "lucide-react";
-import { useGetCourseEnrollmentsQuery } from "../../Api/adminApi";
+import {
+  useGetCourseEnrollmentsQuery,
+  useUpdateEnrollmentStatusMutation,
+} from "../../Api/adminApi";
+import { toast } from "react-hot-toast";
 import Pagination from "../../components/Pagination";
 import EnrollStudentModal from "./EnrollStudentModal";
 
@@ -27,6 +31,29 @@ const CourseEnrollments = ({ courseId }) => {
   });
 
   const enrollments = data?.results || [];
+
+  const [updateStatus] = useUpdateEnrollmentStatusMutation();
+  const [savingId, setSavingId] = useState(null);
+
+  const setFinished = async (enrollment, isCompleted) => {
+    const name =
+      `${enrollment.student?.first_name || ""} ${enrollment.student?.last_name || ""}`.trim() ||
+      enrollment.student?.email ||
+      "Student";
+    setSavingId(enrollment.id);
+    try {
+      await updateStatus({ id: enrollment.id, isCompleted }).unwrap();
+      toast.success(
+        isCompleted
+          ? `${name} is marked as finished and now appears on the Certificates page.`
+          : `${name} is marked as not finished.`,
+      );
+    } catch (err) {
+      toast.error(err?.data?.error || "Could not update the status. Please try again.");
+    } finally {
+      setSavingId(null);
+    }
+  };
   const totalPages = data?.total_pages || 1;
 
   const formatDate = (dateString) => {
@@ -173,11 +200,30 @@ const CourseEnrollments = ({ courseId }) => {
                             <span className="text-[10px] text-stone-400 font-medium">
                               {formatDate(enrollment.completed_at)}
                             </span>
+                            <button
+                              type="button"
+                              onClick={() => setFinished(enrollment, false)}
+                              disabled={savingId === enrollment.id}
+                              className="mt-1 text-[11px] font-bold text-stone-400 hover:text-rose-600 underline underline-offset-2 disabled:opacity-50"
+                            >
+                              {savingId === enrollment.id ? "Saving..." : "Mark as not finished"}
+                            </button>
                           </div>
                         ) : (
-                          <div className="flex items-center justify-center gap-1.5 text-stone-400 font-medium text-sm">
-                            <Loader2 className="w-4 h-4 animate-spin-slow" />
-                            <span>Learning</span>
+                          <div className="flex flex-col items-center gap-2">
+                            <div className="flex items-center justify-center gap-1.5 text-stone-400 font-medium text-sm">
+                              <Loader2 className="w-4 h-4 animate-spin-slow" />
+                              <span>Learning</span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => setFinished(enrollment, true)}
+                              disabled={savingId === enrollment.id}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors disabled:opacity-50"
+                            >
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              {savingId === enrollment.id ? "Saving..." : "Mark as finished"}
+                            </button>
                           </div>
                         )}
                       </td>

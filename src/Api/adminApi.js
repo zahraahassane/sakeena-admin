@@ -765,12 +765,22 @@ export const adminApi = api.injectEndpoints({
         const q = queryParams.toString();
         return `/student-profiles/${q ? `?${q}` : ""}`;
       },
-      providesTags: ["teachers"],
+      providesTags: ["students"],
     }),
 
     getStudentProfile: builder.query({
       query: (id) => `/student-profiles/${id}/`,
       providesTags: ["student"],
+    }),
+
+    // Admin: change a student's name (the name printed on certificates).
+    updateStudentName: builder.mutation({
+      query: ({ id, firstName, lastName }) => ({
+        url: `/student-profiles/${id}/`,
+        method: "PATCH",
+        body: { first_name: firstName, last_name: lastName },
+      }),
+      invalidatesTags: ["student", "students", "enrollments", "completed-students"],
     }),
 
     getTeacherProfile: builder.query({
@@ -1476,6 +1486,17 @@ export const adminApi = api.injectEndpoints({
       providesTags: ["enrollments"],
     }),
 
+    // Admin: mark a student as finished (or not) in a course. A finished
+    // enrollment shows on the Certificates page for that course.
+    updateEnrollmentStatus: builder.mutation({
+      query: ({ id, isCompleted }) => ({
+        url: `/enrollments/${id}/`,
+        method: "PATCH",
+        body: { is_completed: isCompleted },
+      }),
+      invalidatesTags: ["enrollments", "completed-students"],
+    }),
+
     enrollStudent: builder.mutation({
       query: ({ courseId, userId }) => ({
         url: "/enrollments/",
@@ -1739,6 +1760,8 @@ export const {
   useGetCourseByIdQuery,
   useGetCourseEnrollmentsQuery,
   useEnrollStudentMutation,
+  useUpdateEnrollmentStatusMutation,
+  useUpdateStudentNameMutation,
   useGetLessonQuizzesQuery,
   useGetLessonAssignmentsQuery,
   useGetCourseReviewsQuery,
