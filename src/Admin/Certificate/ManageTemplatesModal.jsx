@@ -1,179 +1,193 @@
-import React, { useState } from "react";
-import { X, Plus, Edit2, Trash2, FileText } from "lucide-react";
-import { useGetCertificateTemplatesQuery, useDeleteCertificateTemplateMutation } from "../../Api/adminApi";
-import CertificateTemplateModal from "./CertificateTemplateModal";
+import React, { useEffect, useState } from "react";
+import { X, Plus, Pencil, Trash2, FileText, Eye, Download } from "lucide-react";
 import toast from "react-hot-toast";
+import {
+  useGetCertificateTemplatesQuery,
+  useDeleteCertificateTemplateMutation,
+  useLazyGetCertificateTemplatePreviewQuery,
+} from "../../Api/adminApi";
+import CertificateTemplateModal from "./CertificateTemplateModal";
+import TemplatePreviewModal from "./TemplatePreviewModal";
+import ConfirmDialog from "../../components/ConfirmDialog";
+import { fmtDate } from "../../utils/utcTime";
+
+const iconButton =
+  "w-8 h-8 flex items-center justify-center rounded-lg text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 transition-colors";
 
 const ManageTemplatesModal = ({ isOpen, onClose }) => {
   const { data: templatesData, isLoading } = useGetCertificateTemplatesQuery({ page_size: 1000 });
   const [deleteTemplate] = useDeleteCertificateTemplateMutation();
-  const [isAddEditOpen, setIsAddEditOpen] = useState(false);
+  const [fetchTemplateHtml] = useLazyGetCertificateTemplatePreviewQuery();
+
+  const [isEditorOpen, setIsEditorOpen] = useState(false);
   const [editingTemplate, setEditingTemplate] = useState(null);
+  const [previewTemplate, setPreviewTemplate] = useState(null);
+  const [templateToDelete, setTemplateToDelete] = useState(null);
 
   const templates = templatesData?.results || [];
+  const childOpen = isEditorOpen || !!previewTemplate || !!templateToDelete;
+
+  useEffect(() => {
+    if (!isOpen || childOpen) return;
+    const onKey = (e) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isOpen, childOpen, onClose]);
 
   if (!isOpen) return null;
 
-  const handleEdit = (template) => {
+  const openEditor = (template) => {
     setEditingTemplate(template);
-    setIsAddEditOpen(true);
+    setIsEditorOpen(true);
   };
 
-  const handleAddNew = () => {
-    setEditingTemplate(null);
-    setIsAddEditOpen(true);
+  // Saves the template's HTML file so it can be edited and uploaded again.
+  const handleDownload = async (template) => {
+    try {
+      const html = await fetchTemplateHtml(template.id).unwrap();
+      const url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${template.name.replace(/[^\w\- ]+/g, "").trim() || "certificate-template"}.html`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      toast.error("Could not download the template file. Please try again.");
+    }
   };
 
-  const handleDelete = (template) => {
-    toast(
-      (t) => (
-        <div className="flex items-center gap-4 p-1 arimo-font">
-          <div className="flex-1">
-            <p className="text-sm font-bold text-neutral-800 inter-font">Confirm Delete</p>
-            <p className="text-xs text-neutral-500 mt-0.5">
-              Are you sure you want to remove template "{template.name}"?
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => toast.dismiss(t.id)}
-              className="px-3 py-1.5 text-xs font-medium text-neutral-600 hover:bg-neutral-100 rounded-lg transition-colors"
-            >
-              Cancel
-            </button>
-            <button
-              onClick={async () => {
-                try {
-                  await deleteTemplate(template.id).unwrap();
-                  toast.success("Template deleted successfully");
-                } catch (err) {
-                  toast.error("Failed to delete template");
-                }
-                toast.dismiss(t.id);
-              }}
-              className="px-3 py-1.5 text-xs font-medium bg-red-500 text-white hover:bg-red-600 rounded-lg transition-colors shadow-sm"
-            >
-              Delete
-            </button>
-          </div>
-        </div>
-      ),
-      {
-        duration: 5000,
-        position: "top-center",
-        style: {
-          minWidth: "400px",
-          borderRadius: "16px",
-          border: "1px solid rgba(0,0,0,0.05)",
-        },
-      }
-    );
+  const handleDelete = async () => {
+    try {
+      await deleteTemplate(templateToDelete.id).unwrap();
+      toast.success(`"${templateToDelete.name}" deleted.`);
+    } catch {
+      toast.error("Could not delete the template. Please try again.");
+    }
   };
 
   return (
     <>
-      <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-300">
-        <div className="bg-white rounded-[2rem] shadow-2xl w-full max-w-3xl overflow-hidden flex flex-col h-[80vh] animate-in zoom-in-95 duration-300">
-          <div className="px-8 py-6 border-b border-neutral-100 flex justify-between items-start shrink-0">
+      <div
+        className="fixed inset-0 !m-0 z-[110] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in duration-200"
+        onClick={onClose}
+      >
+        <div
+          className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[85vh] overflow-hidden flex flex-col"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="px-6 py-5 border-b border-black/10 flex justify-between items-start gap-4">
             <div>
-              <h2 className="text-2xl font-black text-neutral-900 leading-tight arimo-font">
-                Manage Templates
-              </h2>
-              <p className="text-neutral-500 text-sm font-medium mt-1">
-                Upload and organize your certificate layouts
+              <h2 className="text-xl font-bold text-neutral-900 arimo-font">Certificate templates</h2>
+              <p className="text-neutral-500 text-sm mt-1 arimo-font">
+                Each template is an HTML file. To change one, download it, edit it, then use Edit
+                to upload the new file.
               </p>
             </div>
-            <div className="flex items-center gap-3">
-              <button
-                onClick={handleAddNew}
-                className="flex items-center gap-2 bg-[#7AA4A5] text-white px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-[#6A9495] transition-all shadow-lg shadow-[#7AA4A5]/20 active:scale-95"
-              >
-                <Plus size={16} />
-                Add New
-              </button>
-              <button
-                onClick={onClose}
-                className="p-2 hover:bg-neutral-100 rounded-xl text-neutral-400 transition-colors"
-              >
-                <X size={24} />
-              </button>
-            </div>
+            <button
+              onClick={onClose}
+              className="p-1.5 rounded-lg hover:bg-neutral-100 text-neutral-500 shrink-0"
+              aria-label="Close"
+            >
+              <X size={20} />
+            </button>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-8 bg-neutral-50/30">
+          <div className="flex-1 overflow-y-auto">
             {isLoading ? (
-              <div className="flex flex-col items-center justify-center h-full gap-4">
-                <div className="w-10 h-10 border-4 border-[#7AA4A5]/30 border-t-[#7AA4A5] rounded-full animate-spin"></div>
-                <p className="text-neutral-500 text-xs font-black uppercase tracking-widest">Loading templates...</p>
-              </div>
+              <p className="p-10 text-center text-sm text-neutral-500">Loading templates...</p>
             ) : templates.length === 0 ? (
-              <div className="flex flex-col items-center justify-center h-full text-center py-20 bg-white rounded-3xl border-2 border-dashed border-neutral-200">
-                <FileText className="w-16 h-16 text-neutral-200 mb-4" />
-                <p className="text-neutral-400 font-bold mb-4">No templates found.</p>
-                <button
-                  onClick={handleAddNew}
-                  className="px-6 py-2 bg-neutral-900 text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-neutral-800 transition-all"
-                >
-                  Create First Template
-                </button>
+              <div className="p-10 flex flex-col items-center text-center gap-3">
+                <FileText className="w-10 h-10 text-neutral-300" />
+                <p className="text-neutral-500 text-sm">No templates yet.</p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 gap-4">
+              <ul className="divide-y divide-black/10">
                 {templates.map((tpl) => (
-                  <div
-                    key={tpl.id}
-                    className="group bg-white p-5 rounded-2xl border border-neutral-200 hover:border-[#7AA4A5] hover:shadow-xl hover:shadow-[#7AA4A5]/5 transition-all flex items-center justify-between"
-                  >
-                    <div className="flex items-center gap-4">
-                      <div className="w-12 h-12 bg-neutral-100 text-neutral-400 rounded-xl flex items-center justify-center group-hover:bg-[#7AA4A5]/10 group-hover:text-[#7AA4A5] transition-colors shrink-0">
-                        <FileText size={24} />
-                      </div>
-                      <div className="flex flex-col min-w-0">
-                        <span className="text-neutral-800 font-bold text-lg arimo-font truncate">
-                          {tpl.name}
-                        </span>
-                        <span className="text-neutral-400 text-[10px] font-black uppercase tracking-widest mt-0.5">
-                          Added: {new Date(tpl.created_at).toLocaleDateString("en-US", { year: 'numeric', month: 'short', day: 'numeric' })}
-                        </span>
+                  <li key={tpl.id} className="flex items-center gap-3 px-6 py-3 hover:bg-gray-50/60">
+                    <FileText size={18} className="text-neutral-400 shrink-0" />
+                    <div className="flex-1 min-w-0">
+                      <div className="font-medium text-neutral-900 truncate">{tpl.name}</div>
+                      <div className="text-xs text-neutral-500">
+                        Added {fmtDate(tpl.created_at)}
+                        {tpl.updated_at && fmtDate(tpl.updated_at) !== fmtDate(tpl.created_at)
+                          ? ` · Updated ${fmtDate(tpl.updated_at)}`
+                          : ""}
                       </div>
                     </div>
-                    <div className="flex items-center gap-2 md:opacity-0 group-hover:opacity-100 transition-opacity ml-4">
+                    <div className="flex items-center gap-0.5 shrink-0">
                       <button
-                        onClick={() => handleEdit(tpl)}
-                        className="p-2.5 text-neutral-400 hover:text-[#7AA4A5] hover:bg-[#7AA4A5]/10 rounded-xl transition-all"
-                        title="Edit Template"
+                        onClick={() => setPreviewTemplate(tpl)}
+                        className={iconButton}
+                        title="Preview"
+                        aria-label={`Preview ${tpl.name}`}
                       >
-                        <Edit2 size={18} />
+                        <Eye size={16} />
                       </button>
                       <button
-                        onClick={() => handleDelete(tpl)}
-                        className="p-2.5 text-neutral-400 hover:text-red-500 hover:bg-red-50 rounded-xl transition-all"
-                        title="Delete Template"
+                        onClick={() => handleDownload(tpl)}
+                        className={iconButton}
+                        title="Download HTML file"
+                        aria-label={`Download ${tpl.name}`}
                       >
-                        <Trash2 size={18} />
+                        <Download size={16} />
+                      </button>
+                      <button
+                        onClick={() => openEditor(tpl)}
+                        className={iconButton}
+                        title="Edit name or replace file"
+                        aria-label={`Edit ${tpl.name}`}
+                      >
+                        <Pencil size={16} />
+                      </button>
+                      <button
+                        onClick={() => setTemplateToDelete(tpl)}
+                        className="w-8 h-8 flex items-center justify-center rounded-lg text-neutral-500 hover:bg-red-50 hover:text-red-600 transition-colors"
+                        title="Delete"
+                        aria-label={`Delete ${tpl.name}`}
+                      >
+                        <Trash2 size={16} />
                       </button>
                     </div>
-                  </div>
+                  </li>
                 ))}
-              </div>
+              </ul>
             )}
           </div>
 
-          <div className="px-8 py-5 border-t border-neutral-100 flex justify-end shrink-0 bg-white">
-             <button
-                onClick={onClose}
-                className="px-8 py-3 bg-neutral-900 text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-neutral-800 transition-all active:scale-95"
-              >
-                Close Manager
-             </button>
+          <div className="px-6 py-4 border-t border-black/10 flex justify-between items-center bg-neutral-50">
+            <button
+              onClick={() => openEditor(null)}
+              className="h-10 px-4 flex items-center gap-2 rounded-xl bg-greenTeal hover:bg-greenTeal/90 text-white text-sm font-bold transition-colors"
+            >
+              <Plus size={16} />
+              Add template
+            </button>
+            <button
+              onClick={onClose}
+              className="h-10 px-5 rounded-xl border border-neutral-300 bg-white text-neutral-700 text-sm font-medium hover:bg-neutral-100"
+            >
+              Done
+            </button>
           </div>
         </div>
       </div>
 
       <CertificateTemplateModal
-        isOpen={isAddEditOpen}
-        onClose={() => setIsAddEditOpen(false)}
+        isOpen={isEditorOpen}
+        onClose={() => setIsEditorOpen(false)}
         template={editingTemplate}
+      />
+
+      <TemplatePreviewModal template={previewTemplate} onClose={() => setPreviewTemplate(null)} />
+
+      <ConfirmDialog
+        elevated
+        open={!!templateToDelete}
+        onOpenChange={(open) => !open && setTemplateToDelete(null)}
+        title={`Delete "${templateToDelete?.name || ""}"?`}
+        description="Certificates already issued with this template keep their PDF. You won't be able to issue new ones with it."
+        confirmLabel="Delete template"
+        onConfirm={handleDelete}
       />
     </>
   );

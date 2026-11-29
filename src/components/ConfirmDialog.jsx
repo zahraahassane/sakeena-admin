@@ -12,7 +12,8 @@ import {
 } from "@/components/ui/alert-dialog";
 
 /**
- * Confirmation for destructive actions. Stays open until answered (unlike a
+ * Confirmation for destructive actions (or, with tone="default", for any
+ * action that can't be undone, like sending emails). Stays open until answered (unlike a
  * toast), traps focus, closes on Escape, and starts focus on Cancel so Enter
  * never deletes by accident.
  *
@@ -26,7 +27,12 @@ export default function ConfirmDialog({
   description,
   confirmLabel = "Delete",
   onConfirm,
+  icon: Icon = Trash2,
+  tone = "destructive",
+  // Set when opened from inside another modal that sits above z-50.
+  elevated = false,
 }) {
+  const isDestructive = tone === "destructive";
   const [isPending, setIsPending] = useState(false);
 
   const handleConfirm = async (e) => {
@@ -43,10 +49,17 @@ export default function ConfirmDialog({
 
   return (
     <AlertDialog open={open} onOpenChange={(next) => !isPending && onOpenChange(next)}>
-      <AlertDialogContent className="max-w-md rounded-2xl">
+      <AlertDialogContent
+        className={`max-w-md rounded-2xl ${elevated ? "z-[200]" : ""}`}
+        overlayClassName={elevated ? "z-[200]" : undefined}
+      >
         <AlertDialogHeader className="items-center gap-3 text-center sm:items-start sm:text-left">
-          <div className="flex size-11 items-center justify-center rounded-full bg-red-50 text-destructive">
-            <Trash2 className="size-5" />
+          <div
+            className={`flex size-11 items-center justify-center rounded-full ${
+              isDestructive ? "bg-red-50 text-destructive" : "bg-greenTeal/10 text-greenTeal"
+            }`}
+          >
+            <Icon className="size-5" />
           </div>
           <AlertDialogTitle className="break-words">{title}</AlertDialogTitle>
           {description && (
@@ -58,7 +71,11 @@ export default function ConfirmDialog({
           <AlertDialogAction
             onClick={handleConfirm}
             disabled={isPending}
-            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            className={
+              isDestructive
+                ? "bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                : "bg-greenTeal text-white hover:bg-greenTeal/90"
+            }
           >
             {isPending && <Loader2 className="size-4 animate-spin" />}
             {confirmLabel}

@@ -5,8 +5,9 @@ import {
   Award,
   ChevronRight,
   CheckCircle,
+  Search,
 } from "lucide-react";
-import useUrlParam from "../../hooks/useUrlParam";
+import useUrlParam, { useResetPage } from "../../hooks/useUrlParam";
 import { useGetCoursesDataQuery } from "../../Api/adminApi";
 import Pagination from "../../components/Pagination";
 import { getCourseTeacherNames } from "../../utils/courseTeachers";
@@ -62,8 +63,13 @@ const CourseCard = ({ course, onClick }) => {
 const Certificate = () => {
   const navigate = useNavigate();
   const [currentPage, setCurrentPage] = useUrlParam("page", 1);
+  const [searchQuery, setSearchQuery] = useUrlParam("search", "");
+  useResetPage(setCurrentPage, [searchQuery]);
 
-  const { data: coursesData, isLoading } = useGetCoursesDataQuery(currentPage);
+  const { data: coursesData, isLoading, isFetching } = useGetCoursesDataQuery({
+    page: currentPage,
+    search: searchQuery.trim(),
+  });
   const courses = coursesData?.results || [];
 
   return (
@@ -122,14 +128,28 @@ const Certificate = () => {
       </div>
 
       <div className="space-y-6">
-        <h2 className="text-neutral-800 text-xl font-bold arimo-font flex items-center gap-4">
-          Select a Course
-          {isLoading && <div className="w-4 h-4 rounded-full border-b-2 border-greenTeal animate-spin"></div>}
-        </h2>
-        
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <h2 className="text-neutral-800 text-xl font-bold arimo-font flex items-center gap-4">
+            Select a Course
+            {isFetching && <div className="w-4 h-4 rounded-full border-b-2 border-greenTeal animate-spin"></div>}
+          </h2>
+          <div className="relative w-full md:w-[400px]">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search courses by title..."
+              className="w-full h-10 pl-10 pr-4 bg-white border border-neutral-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-greenTeal/20 focus:border-greenTeal transition-all text-sm arimo-font"
+            />
+          </div>
+        </div>
+
         {courses.length === 0 && !isLoading ? (
            <div className="p-8 text-center text-neutral-500 bg-white rounded-xl border border-neutral-200">
-             No active courses found.
+             {searchQuery.trim()
+               ? `No courses match "${searchQuery.trim()}".`
+               : "No courses found."}
            </div>
         ) : (
           <div className="flex flex-col gap-4">
