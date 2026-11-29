@@ -55,7 +55,7 @@ const StudentDetailsModal = ({ isOpen, onClose, student }) => {
   if (!isActive) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+    <div className="fixed inset-0 !m-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
       <div className="w-full max-w-[600px] bg-white rounded-[10px] shadow-2xl outline outline-1 outline-black/10 overflow-hidden animate-in fade-in zoom-in duration-200">
         {/* Header */}
         <div className="p-6 pb-4 border-b border-black/5 relative">

@@ -20,6 +20,7 @@ import {
 import ManageTemplatesModal from "./ManageTemplatesModal";
 import TemplatePreviewModal from "./TemplatePreviewModal";
 import ReissueCertificateDialog from "./ReissueCertificateDialog";
+import StudentDetailsModal from "../User/StudentDetailsModal";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import { API_BASE_URL } from "../../Api/api";
 import { fmtDate } from "../../utils/utcTime";
@@ -70,6 +71,7 @@ const CertificateDetails = () => {
   const [previewTemplate, setPreviewTemplate] = useState(null);
   const [isManageOpen, setIsManageOpen] = useState(false);
   const [reissueTarget, setReissueTarget] = useState(null);
+  const [studentToView, setStudentToView] = useState(null);
 
   const { data: enrollmentsData, isLoading: isEnrollmentsLoading } =
     useGetCompletedStudentsQuery({ course: courseId });
@@ -346,7 +348,21 @@ const CertificateDetails = () => {
                       />
                     </TableCell>
                     <TableCell className="py-2.5">
-                      <div className="font-medium text-neutral-900">{name}</div>
+                      {e.student_profile_id ? (
+                        <button
+                          type="button"
+                          onClick={(ev) => {
+                            ev.stopPropagation();
+                            setStudentToView({ id: e.student_profile_id, name });
+                          }}
+                          title="View or edit this student's details"
+                          className="font-medium text-neutral-900 hover:text-greenTeal hover:underline underline-offset-2 text-left"
+                        >
+                          {name}
+                        </button>
+                      ) : (
+                        <div className="font-medium text-neutral-900">{name}</div>
+                      )}
                       {e.student_email && (
                         <div className="text-xs text-neutral-500">{e.student_email}</div>
                       )}
@@ -416,6 +432,12 @@ const CertificateDetails = () => {
         description={`Using the "${selectedTemplate?.name || ""}" template. Each student gets an email with their certificate straight away. This can't be undone.`}
         confirmLabel="Issue and email"
         onConfirm={confirmIssue}
+      />
+
+      <StudentDetailsModal
+        isOpen={!!studentToView}
+        onClose={() => setStudentToView(null)}
+        student={studentToView}
       />
 
       <ReissueCertificateDialog
