@@ -1241,6 +1241,13 @@ export const adminApi = api.injectEndpoints({
       },
       providesTags: ["completed-students"],
     }),
+    // Per course: finished students ready for a certificate, issued, not paid.
+    // Shares the "completed-students" tag so issuing or marking a student
+    // finished refreshes the counts.
+    getCertificateCourseSummary: builder.query({
+      query: () => "/certificates/course-summary/",
+      providesTags: ["completed-students"],
+    }),
     issueCertificates: builder.mutation({
       query: (body) => ({
         url: "/certificates/issue/",
@@ -1814,6 +1821,7 @@ export const {
   useGetCompletedStudentsQuery,
   useLazyGetCertificateTemplatePreviewQuery,
   useIssueCertificatesMutation,
+  useGetCertificateCourseSummaryQuery,
   useGetMembershipPlanQuery,
   useCreateMembershipPlanMutation,
   useUpdateMembershipPlanMutation,
