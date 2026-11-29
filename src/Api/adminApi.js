@@ -1241,6 +1241,15 @@ export const adminApi = api.injectEndpoints({
       },
       providesTags: ["completed-students"],
     }),
+    // Make an issued certificate again (e.g. after fixing the student's name).
+    reissueCertificate: builder.mutation({
+      query: (body) => ({
+        url: "/certificates/reissue/",
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: ["completed-students"],
+    }),
     // Per course: finished students ready for a certificate, issued, not paid.
     // Shares the "completed-students" tag so issuing or marking a student
     // finished refreshes the counts.
@@ -1822,6 +1831,7 @@ export const {
   useLazyGetCertificateTemplatePreviewQuery,
   useIssueCertificatesMutation,
   useGetCertificateCourseSummaryQuery,
+  useReissueCertificateMutation,
   useGetMembershipPlanQuery,
   useCreateMembershipPlanMutation,
   useUpdateMembershipPlanMutation,

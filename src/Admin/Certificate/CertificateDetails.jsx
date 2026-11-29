@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Search, Award, Eye, FileText, Send, Settings2 } from "lucide-react";
+import { ArrowLeft, Search, Award, Eye, FileText, Send, Settings2, RefreshCw } from "lucide-react";
 import toast from "react-hot-toast";
 import { getCourseTeacherNames } from "../../utils/courseTeachers";
 import {
@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/table";
 import ManageTemplatesModal from "./ManageTemplatesModal";
 import TemplatePreviewModal from "./TemplatePreviewModal";
+import ReissueCertificateDialog from "./ReissueCertificateDialog";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import { API_BASE_URL } from "../../Api/api";
 import { fmtDate } from "../../utils/utcTime";
@@ -68,6 +69,7 @@ const CertificateDetails = () => {
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const [previewTemplate, setPreviewTemplate] = useState(null);
   const [isManageOpen, setIsManageOpen] = useState(false);
+  const [reissueTarget, setReissueTarget] = useState(null);
 
   const { data: enrollmentsData, isLoading: isEnrollmentsLoading } =
     useGetCompletedStudentsQuery({ course: courseId });
@@ -365,17 +367,34 @@ const CertificateDetails = () => {
                       </span>
                     </TableCell>
                     <TableCell className="px-5 py-2.5 text-right">
-                      {status === "Issued" && link ? (
-                        <a
-                          href={link}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          onClick={(ev) => ev.stopPropagation()}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-neutral-200 text-xs font-medium text-neutral-700 hover:border-greenTeal hover:text-greenTeal whitespace-nowrap"
-                        >
-                          <FileText size={14} />
-                          View PDF
-                        </a>
+                      {status === "Issued" ? (
+                        <div className="inline-flex items-center gap-1.5">
+                          {link && (
+                            <a
+                              href={link}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={(ev) => ev.stopPropagation()}
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-neutral-200 text-xs font-medium text-neutral-700 hover:border-greenTeal hover:text-greenTeal whitespace-nowrap"
+                            >
+                              <FileText size={14} />
+                              View PDF
+                            </a>
+                          )}
+                          <button
+                            type="button"
+                            onClick={(ev) => {
+                              ev.stopPropagation();
+                              setReissueTarget(e);
+                            }}
+                            disabled={templates.length === 0}
+                            title="Make a new PDF, for example after fixing the student's name"
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-neutral-200 text-xs font-medium text-neutral-700 hover:border-greenTeal hover:text-greenTeal whitespace-nowrap disabled:opacity-50"
+                          >
+                            <RefreshCw size={14} />
+                            Reissue
+                          </button>
+                        </div>
                       ) : (
                         <span className="text-neutral-300">-</span>
                       )}
@@ -397,6 +416,13 @@ const CertificateDetails = () => {
         description={`Using the "${selectedTemplate?.name || ""}" template. Each student gets an email with their certificate straight away. This can't be undone.`}
         confirmLabel="Issue and email"
         onConfirm={confirmIssue}
+      />
+
+      <ReissueCertificateDialog
+        enrollment={reissueTarget}
+        templates={templates}
+        fallbackTemplateId={selectedTemplateId}
+        onClose={() => setReissueTarget(null)}
       />
 
       <TemplatePreviewModal template={previewTemplate} onClose={() => setPreviewTemplate(null)} />
