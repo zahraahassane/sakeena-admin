@@ -47,20 +47,14 @@ export const Sidebar = ({ onClose }) => {
   let menuItems = [];
 
   if (role === "admin") {
+    // `group` starts a new labelled section; `divider` starts an unlabelled one.
     menuItems = [
-      {
-        icon: LayoutDashboard,
-        label: "Dashboard",
-        active: true,
-        slug: "dashboard",
-      },
-      { icon: Users, label: "User", slug: "users-management" },
-      {
-        icon: BookOpen,
-        label: "Courses",
-        slug: "courses-management",
-        group: "Courses",
-      },
+      { icon: LayoutDashboard, label: "Dashboard", slug: "dashboard" },
+
+      { icon: Users, label: "All Users", slug: "users-management", group: "Users" },
+      { icon: MessageSquare, label: "Consultants", slug: "consultants" },
+
+      { icon: BookOpen, label: "Courses", slug: "courses-management", group: "Courses" },
       {
         icon: MessagesSquare,
         label: "Discussions",
@@ -68,20 +62,23 @@ export const Sidebar = ({ onClose }) => {
         badge: waitingForReply,
       },
       { icon: ClipboardCheck, label: "Submissions", slug: "submissions" },
-      { icon: Users, label: "Consultants", slug: "consultants" },
-      { icon: FileText, label: "Content", slug: "contents" },
-      { icon: DoorOpenIcon, label: "Doors", slug: "doors" },
-      { icon: Library, label: "Book Library", slug: "book-library" },
-      { icon: ShoppingCart, label: "Sales", slug: "sales" },
       { icon: Megaphone, label: "Announcements", slug: "announcements" },
-      { icon: Newspaper, label: "Newsletter", slug: "newsletter" },
-      { icon: Mail, label: "Email Templates", slug: "email-templates" },
-      { icon: GraduationCap, label: "Scholarships", slug: "scholarships" },
       { icon: Award, label: "Certificates", slug: "certificates" },
+      { icon: DoorOpenIcon, label: "Doors", slug: "doors" },
+
+      { icon: FileText, label: "Content", slug: "contents", group: "Library" },
+      { icon: Library, label: "Book Library", slug: "book-library" },
+
+      { icon: CreditCard, label: "Payments", slug: "payments", group: "Sales" },
+      { icon: ShoppingCart, label: "Book Sales", slug: "sales" },
       { icon: UserCheck, label: "Memberships", slug: "memberships" },
       { icon: Ticket, label: "Coupons", slug: "coupons" },
-      { icon: CreditCard, label: "Payments", slug: "payments" },
-      { icon: Settings, label: "Settings", slug: "settings" },
+      { icon: GraduationCap, label: "Scholarships", slug: "scholarships" },
+
+      { icon: Newspaper, label: "Newsletter", slug: "newsletter", group: "Email" },
+      { icon: Mail, label: "Email Templates", slug: "email-templates" },
+
+      { icon: Settings, label: "Settings", slug: "settings", divider: true },
     ];
   } else if (role === "teacher") {
     menuItems = [
@@ -158,8 +155,8 @@ export const Sidebar = ({ onClose }) => {
       {/* Logo + Mobile Close Button */}
       <div>
         <div className="w-full relative">
-          <div className="mb-2 p-6 flex flex-col items-center gap-2.5 justify-start">
-            <img src={logo} alt="Logo" className="w-20 h-20" />
+          <div className="p-5 flex flex-col items-center gap-2.5 justify-start">
+            <img src={logo} alt="Logo" className="w-16 h-16" />
           </div>
           {/* Close button — only visible on mobile/tablet */}
           {onClose && (
@@ -174,7 +171,7 @@ export const Sidebar = ({ onClose }) => {
         </div>
 
         {/* Navigation */}
-        <nav className="w-full self-start">
+        <nav className="w-full self-start pb-6">
           <ul className="w-full">
             {menuItems.map((item, index) => {
               const Icon = item.icon;
@@ -188,10 +185,11 @@ export const Sidebar = ({ onClose }) => {
               return (
                 <li key={index}>
                   {item.group && (
-                    <p className="mx-4 mt-3 mb-1 pl-6 text-[11px] font-bold uppercase tracking-widest text-[#8A96A3]">
+                    <p className="mx-4 mt-4 mb-1 pl-6 text-[11px] font-bold uppercase tracking-widest text-[#8A96A3]">
                       {item.group}
                     </p>
                   )}
+                  {item.divider && <hr className="mx-8 my-3 border-black/10" />}
                   <NavLink
                     to={to}
                     onClick={onClose}
@@ -208,15 +206,15 @@ export const Sidebar = ({ onClose }) => {
                         ? "bg-primary rounded-full"
                         : "bg-greenTeal rounded-xl";
 
-                      return `flex items-center h-12 pl-6 py-3 text-start text-base font-normal transition-colors mx-4 mb-1 gap-3 ${
+                      return `flex items-center h-10 pl-6 text-start text-base font-normal transition-colors mx-4 mb-0.5 gap-3 ${
                         isActive
                           ? `${activeClasses} text-[#FFFFFF] shadow-lg backdrop-blur-md`
-                          : "text-[#4A5565] rounded-sm"
+                          : "text-[#4A5565] rounded-xl hover:bg-black/5"
                       }`;
                     }}
                   >
                     <Icon className="w-5 h-5" />
-                    <span className="font-semibold text-base">
+                    <span className="font-semibold text-[15px]">
                       {item.label}
                     </span>
                     {item.badge > 0 && (
