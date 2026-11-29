@@ -1,6 +1,6 @@
-import React from "react";
+import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { BookOpen, ChevronRight, Search } from "lucide-react";
+import { BookOpen, ChevronRight, Search, Settings2 } from "lucide-react";
 import useUrlParam, { useResetPage } from "../../hooks/useUrlParam";
 import {
   useGetCoursesDataQuery,
@@ -8,6 +8,7 @@ import {
 } from "../../Api/adminApi";
 import Pagination from "../../components/Pagination";
 import { getCourseTeacherNames } from "../../utils/courseTeachers";
+import ManageTemplatesModal from "./ManageTemplatesModal";
 
 const CountPill = ({ count, label, className }) => (
   <span
@@ -78,6 +79,7 @@ const Certificate = () => {
   const [currentPage, setCurrentPage] = useUrlParam("page", 1);
   const [searchQuery, setSearchQuery] = useUrlParam("search", "");
   useResetPage(setCurrentPage, [searchQuery]);
+  const [isTemplatesOpen, setIsTemplatesOpen] = useState(false);
 
   const { data: coursesData, isLoading, isFetching } = useGetCoursesDataQuery({
     page: currentPage,
@@ -111,15 +113,24 @@ const Certificate = () => {
             </p>
           )}
         </div>
-        <div className="relative w-full md:w-[360px] shrink-0">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-          <input
-            type="search"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search courses by title..."
-            className="w-full h-10 pl-10 pr-4 bg-white border border-neutral-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-greenTeal/20 focus:border-greenTeal transition-all text-sm arimo-font"
-          />
+        <div className="flex gap-2 w-full md:w-auto shrink-0">
+          <div className="relative flex-1 md:w-[360px]">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search courses by title..."
+              className="w-full h-10 pl-10 pr-4 bg-white border border-neutral-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-greenTeal/20 focus:border-greenTeal transition-all text-sm arimo-font"
+            />
+          </div>
+          <button
+            onClick={() => setIsTemplatesOpen(true)}
+            className="h-10 px-3 flex items-center gap-1.5 rounded-xl border border-neutral-300 bg-white text-neutral-700 text-sm font-medium hover:text-greenTeal hover:border-greenTeal transition-colors whitespace-nowrap"
+          >
+            <Settings2 size={16} />
+            Templates
+          </button>
         </div>
       </div>
 
@@ -147,6 +158,8 @@ const Certificate = () => {
           onPageChange={setCurrentPage}
         />
       )}
+
+      <ManageTemplatesModal isOpen={isTemplatesOpen} onClose={() => setIsTemplatesOpen(false)} />
     </div>
   );
 };
