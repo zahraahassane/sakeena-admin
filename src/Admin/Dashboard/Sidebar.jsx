@@ -70,7 +70,7 @@ export const Sidebar = ({ onClose }) => {
       { icon: Library, label: "Book Library", slug: "book-library" },
 
       { icon: CreditCard, label: "Payments", slug: "payments", group: "Sales" },
-      { icon: ShoppingCart, label: "Book Sales", slug: "sales" },
+      { icon: ShoppingCart, label: "Sales", slug: "sales" },
       { icon: UserCheck, label: "Memberships", slug: "memberships" },
       { icon: Ticket, label: "Coupons", slug: "coupons" },
       { icon: GraduationCap, label: "Scholarships", slug: "scholarships" },

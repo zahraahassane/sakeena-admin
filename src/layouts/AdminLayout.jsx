@@ -25,8 +25,8 @@ export default function AdminLayout() {
     ? "Doors"
     : location.pathname.startsWith(`/admin/book-library`)
     ? "Book Library Management"
-    : location.pathname.startsWith(`/admin/book-sales`)
-    ? "Book Sales Management"
+    : location.pathname.startsWith(`/admin/sales`)
+    ? "Sales"
     : location.pathname.startsWith(`/admin/announcements`)
     ? "Announcements"
     : location.pathname.startsWith(`/admin/newsletter`)
@@ -82,8 +82,8 @@ export default function AdminLayout() {
     ? "Manage and organize your course doors"
     : location.pathname.startsWith(`/admin/book-library`)
     ? "Upload and manage digital books for students and teachers"
-    : location.pathname.startsWith(`/admin/book-sales`)
-    ? "Track all book purchases, customer details, and shipping information"
+    : location.pathname.startsWith(`/admin/sales`)
+    ? "Track every sale, from courses and books to memberships"
     : location.pathname.startsWith(`/admin/announcements`)
     ? "Create and manage course & platform announcements"
     : location.pathname.startsWith(`/admin/newsletter`)

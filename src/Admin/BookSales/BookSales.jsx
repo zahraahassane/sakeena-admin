@@ -261,12 +261,12 @@ const BookSales = () => {
           <div className="flex items-center gap-3 mb-1">
             <ClipboardList className="w-5 h-5 text-teal-600" />
             <h2 className="text-neutral-950 text-base font-semibold">
-              All Book Sales & Orders
+              All sales
             </h2>
           </div>
           <p className="text-gray-500 text-sm">
-            Complete list of all book purchases with customer and delivery
-            information
+            Every payment: courses, bundles, books, consultations, donations
+            and membership payments
           </p>
         </div>
 
