@@ -16,6 +16,7 @@ import TextEditor from "../../components/Editor";
 import CourseCurriculum from "./CourseCurriculum";
 import CoursePageFields, {
   appendCoursePage,
+  coursePageError,
   coursePageFromCourse,
   emptyCoursePage,
 } from "./CoursePageFields";
@@ -363,6 +364,23 @@ const AddEditCourse = ({ onSave }) => {
       toast.error("Please set a price.");
       return;
     }
+    if (!formData.duration_in_weeks) {
+      toast.error("Please set the duration in weeks.");
+      return;
+    }
+    if (!formData.total_hours) {
+      toast.error("Please set the total hours.");
+      return;
+    }
+    if (!formData.hours_per_session) {
+      toast.error("Please set the hours per session.");
+      return;
+    }
+    const pageError = coursePageError(formData.page);
+    if (pageError) {
+      toast.error(pageError);
+      return;
+    }
 
     try {
       const payload = new FormData();
@@ -530,7 +548,7 @@ const AddEditCourse = ({ onSave }) => {
                 </div>
 
                 <div className="space-y-6">
-                  <FormGroup label="Course Title">
+                  <FormGroup label="Course Title" required>
                     <input
                       type="text"
                       name="title"
@@ -541,7 +559,7 @@ const AddEditCourse = ({ onSave }) => {
                     />
                   </FormGroup>
 
-                  <FormGroup label="Course Subtitle">
+                  <FormGroup label="Course Subtitle" optional>
                     <input
                       type="text"
                       name="subtitle"
@@ -553,7 +571,7 @@ const AddEditCourse = ({ onSave }) => {
                   </FormGroup>
 
                   <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-                    <FormGroup label="Price ($)">
+                    <FormGroup label="Price ($)" required>
                       <input
                         type="text"
                         name="price"
@@ -563,7 +581,7 @@ const AddEditCourse = ({ onSave }) => {
                         className="w-full bg-stone-50 border border-stone-100 rounded-xl px-4 py-2 outline-none"
                       />
                     </FormGroup>
-                    <FormGroup label="Duration (weeks)">
+                    <FormGroup label="Duration (weeks)" required>
                       <input
                         type="text"
                         name="duration_in_weeks"
@@ -573,7 +591,7 @@ const AddEditCourse = ({ onSave }) => {
                         className="w-full bg-stone-50 border border-stone-100 rounded-xl px-4 py-2 outline-none"
                       />
                     </FormGroup>
-                    <FormGroup label="Level">
+                    <FormGroup label="Level" required>
                       <select
                         name="level"
                         value={formData.level}
@@ -585,7 +603,7 @@ const AddEditCourse = ({ onSave }) => {
                         <option value="advanced">Advanced</option>
                       </select>
                     </FormGroup>
-                    <FormGroup label="Category">
+                    <FormGroup label="Category" required>
                       <div className="relative">
                         <button
                           type="button"
@@ -680,7 +698,7 @@ const AddEditCourse = ({ onSave }) => {
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    <FormGroup label="Status">
+                    <FormGroup label="Status" required>
                       <select
                         name="status"
                         value={formData.status}
@@ -693,7 +711,7 @@ const AddEditCourse = ({ onSave }) => {
                       </select>
                     </FormGroup>
                     {formData.status !== "recorded" && (
-                      <FormGroup label="Start Date">
+                      <FormGroup label="Start Date" optional>
                         <input
                           type="date"
                           name="start_date"
@@ -704,7 +722,7 @@ const AddEditCourse = ({ onSave }) => {
                         />
                       </FormGroup>
                     )}
-                    <FormGroup label="Assign Teachers">
+                    <FormGroup label="Assign Teachers" required>
                       <div className="space-y-2">
                         {formData.teachers.length > 0 && (
                           <div className="flex flex-wrap gap-2">
@@ -773,7 +791,7 @@ const AddEditCourse = ({ onSave }) => {
                         </select>
                       </div>
                     </FormGroup>
-                    <FormGroup label="Visibility">
+                    <FormGroup label="Visibility" required>
                       <select
                         name="is_active"
                         value={formData.is_active ? "visible" : "hidden"}
@@ -796,7 +814,7 @@ const AddEditCourse = ({ onSave }) => {
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <FormGroup label="Total Hours">
+                    <FormGroup label="Total Hours" required>
                       <input
                         type="text"
                         name="total_hours"
@@ -806,7 +824,7 @@ const AddEditCourse = ({ onSave }) => {
                         className="w-full bg-stone-50 border border-stone-100 rounded-xl px-4 py-2 outline-none"
                       />
                     </FormGroup>
-                    <FormGroup label="Hours Per Session">
+                    <FormGroup label="Hours Per Session" required>
                       <input
                         type="text"
                         name="hours_per_session"
@@ -820,7 +838,7 @@ const AddEditCourse = ({ onSave }) => {
 
                   {formData.status !== "recorded" && (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      <FormGroup label={`Weekly class day (${UTC_LABEL})`}>
+                      <FormGroup label={`Weekly class day (${UTC_LABEL})`} optional>
                         <select
                           name="class_weekday"
                           value={formData.class_weekday}
@@ -835,7 +853,7 @@ const AddEditCourse = ({ onSave }) => {
                           ))}
                         </select>
                       </FormGroup>
-                      <FormGroup label={`Weekly class time (${UTC_LABEL})`}>
+                      <FormGroup label={`Weekly class time (${UTC_LABEL})`} optional>
                         <input
                           type="time"
                           name="class_time_utc"
@@ -878,6 +896,7 @@ const AddEditCourse = ({ onSave }) => {
                   <details className="rounded-2xl border border-stone-200 bg-stone-50 p-4">
                     <summary className="cursor-pointer text-sm font-bold text-stone-700">
                       Old description
+                      <OptionalTag />
                     </summary>
                     <p className="mt-2 mb-4 text-xs text-stone-500">
                       Shown on the course page only while Headline,
@@ -919,6 +938,7 @@ const AddEditCourse = ({ onSave }) => {
                       <div className="space-y-1">
                         <h4 className="text-greenTeal font-bold inter-font">
                           Course Preview Video
+                          <OptionalTag />
                         </h4>
                         <p className="text-stone-400 text-xs inter-font">
                           Enter YouTube video ID
@@ -1008,10 +1028,20 @@ const AddEditCourse = ({ onSave }) => {
   );
 };
 
-const FormGroup = ({ label, children }) => (
+// Every field says whether Save needs it: a red "Required" tag or a grey "Optional" one.
+export const RequiredTag = () => (
+  <span className="ml-2 text-xs font-bold text-red-500">Required</span>
+);
+export const OptionalTag = () => (
+  <span className="ml-2 text-xs font-medium text-stone-400">Optional</span>
+);
+
+const FormGroup = ({ label, required, optional, children }) => (
   <div className="space-y-2">
     <label className="text-sm font-bold text-stone-800 ml-1 inter-font">
       {label}
+      {required && <RequiredTag />}
+      {optional && <OptionalTag />}
     </label>
     {children}
   </div>
@@ -1061,7 +1091,10 @@ const UploadCard = ({
           {icon}
         </div>
         <div className="text-center">
-          <h4 className="text-greenTeal font-bold inter-font">{title}</h4>
+          <h4 className="text-greenTeal font-bold inter-font">
+            {title}
+            <OptionalTag />
+          </h4>
           <p className="text-stone-400 text-xs mt-1 inter-font max-w-[240px] line-clamp-1">
             {preview &&
             typeof preview === "string" &&

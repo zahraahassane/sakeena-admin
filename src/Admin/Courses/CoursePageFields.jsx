@@ -60,6 +60,17 @@ export const coursePageFromCourse = (course) => ({
   cpd_hours: course.cpd_hours ? String(Number(course.cpd_hours)) : "",
 });
 
+// The first missing required Course Page field, as a message, or null.
+export const coursePageError = (page) => {
+  if (!page.headline.trim()) return "Please add a headline.";
+  if (!page.intro.trim()) return "Please add a short introduction.";
+  if (!page.learning_outcomes.some((r) => r.point.trim()))
+    return "Please add at least one point to What you will learn.";
+  if (!page.outline.some((r) => r.title.trim()))
+    return "Please add at least one session to the Course outline.";
+  return null;
+};
+
 // Editor state -> multipart fields. Always sent, so clearing a field works.
 export const appendCoursePage = (payload, page) => {
   const strip = (rows, keys) =>
@@ -177,10 +188,13 @@ const SortableList = ({ rows, onChange, blank, addLabel, label, renderFields }) 
   );
 };
 
-const Field = ({ label, hint, optional, children }) => (
+const Field = ({ label, hint, required, optional, children }) => (
   <div className="space-y-2">
     <label className="text-sm font-bold text-stone-800 ml-1 inter-font">
       {label}
+      {required && (
+        <span className="ml-2 text-xs font-bold text-red-500">Required</span>
+      )}
       {optional && (
         <span className="ml-2 text-xs font-medium text-stone-400">Optional</span>
       )}
@@ -202,6 +216,7 @@ const CoursePageFields = ({ value, onChange }) => {
     <div className="space-y-8">
       <Field
         label="Headline"
+        required
         hint="One short line at the top of the About section."
       >
         <input
@@ -215,6 +230,7 @@ const CoursePageFields = ({ value, onChange }) => {
 
       <Field
         label="Short introduction"
+        required
         hint="A few sentences. Leave an empty line between paragraphs."
       >
         <textarea
@@ -227,6 +243,7 @@ const CoursePageFields = ({ value, onChange }) => {
 
       <Field
         label="What you will learn"
+        required
         hint="The first box is shown in bold, the second continues the sentence."
       >
         <SortableList
@@ -257,6 +274,7 @@ const CoursePageFields = ({ value, onChange }) => {
 
       <Field
         label="Course outline"
+        required
         hint="One entry per session. Numbering (Week 1, Session 1) is added automatically."
       >
         <SortableList
@@ -326,6 +344,7 @@ const CoursePageFields = ({ value, onChange }) => {
 
       <Field
         label="Certificate"
+        optional
         hint="How to get it is shown automatically: attend or watch the sessions, submit the quiz (if the course has one), receive the certificate. Leave the type empty to hide the certificate section."
       >
         <div className="grid grid-cols-1 md:grid-cols-[2fr_1fr] gap-3">
