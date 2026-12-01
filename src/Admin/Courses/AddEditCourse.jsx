@@ -14,7 +14,13 @@ import { useParams, useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import TextEditor from "../../components/Editor";
 import CourseCurriculum from "./CourseCurriculum";
+import CoursePageFields, {
+  appendCoursePage,
+  coursePageFromCourse,
+  emptyCoursePage,
+} from "./CoursePageFields";
 import { getCourseTeachers } from "../../utils/courseTeachers";
+import { UTC_LABEL } from "../../utils/utcTime";
 import {
   useCreateCourseMutation,
   useUpdateCourseMutation,
@@ -24,6 +30,16 @@ import {
   useDeleteCourseCategoryMutation,
   useGetAllTeacherProfilesUnpaginatedQuery,
 } from "../../Api/adminApi";
+
+const WEEKDAYS = [
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+  "Sunday",
+];
 
 const extractYoutubeId = (urlOrId) => {
   if (!urlOrId) return "";
@@ -74,6 +90,9 @@ const AddEditCourse = ({ onSave }) => {
       },
     ],
     start_date: "",
+    class_weekday: "",
+    class_time_utc: "",
+    page: emptyCoursePage(),
     is_active: true,
   });
 
@@ -95,6 +114,7 @@ const AddEditCourse = ({ onSave }) => {
     });
 
   const categories = categoriesResponse || [];
+  const hasOldDescription = Boolean(courseDetails?.description?.trim());
   const teachers = Array.isArray(teachersResponse)
     ? teachersResponse
     : teachersResponse?.results || [];
@@ -149,6 +169,13 @@ const AddEditCourse = ({ onSave }) => {
         requirements: courseDetails.requirements || [],
         curriculum: courseDetails.curriculum || [],
         start_date: courseDetails.start_date || "",
+        class_weekday:
+          courseDetails.class_weekday === null ||
+          courseDetails.class_weekday === undefined
+            ? ""
+            : String(courseDetails.class_weekday),
+        class_time_utc: (courseDetails.class_time_utc || "").slice(0, 5),
+        page: coursePageFromCourse(courseDetails),
         is_active:
           courseDetails.is_active !== undefined
             ? courseDetails.is_active
@@ -355,9 +382,11 @@ const AddEditCourse = ({ onSave }) => {
         payload.append("total_hours", formData.total_hours);
       if (formData.hours_per_session)
         payload.append("hours_per_session", formData.hours_per_session);
-      if (formData.status === "upcoming" && formData.start_date) {
-        payload.append("start_date", formData.start_date);
-      }
+      // Sent whatever the status, so switching status never loses them.
+      payload.append("start_date", formData.start_date || "");
+      payload.append("class_weekday", formData.class_weekday);
+      payload.append("class_time_utc", formData.class_time_utc);
+      appendCoursePage(payload, formData.page);
       if (formData.thumbnail instanceof File) {
         payload.append("thumbnail", formData.thumbnail);
       }
@@ -413,6 +442,9 @@ const AddEditCourse = ({ onSave }) => {
           },
         ],
         start_date: "",
+        class_weekday: "",
+        class_time_utc: "",
+        page: emptyCoursePage(),
         is_active: true,
       });
       setCourseId(null);
@@ -517,16 +549,6 @@ const AddEditCourse = ({ onSave }) => {
                       onChange={handleChange}
                       placeholder="e.g. Faith-centered emotional healing journey"
                       className="w-full bg-stone-50 border border-stone-100 rounded-xl px-4 py-3 outline-none focus:ring-4 focus:ring-teal-500/5 focus:border-teal-300 transition-all font-medium text-stone-800"
-                    />
-                  </FormGroup>
-
-                  <FormGroup label="Course Description">
-                    <TextEditor
-                      htmlElement={formData.description}
-                      onChange={(html) =>
-                        setFormData((prev) => ({ ...prev, description: html }))
-                      }
-                      isEditable={true}
                     />
                   </FormGroup>
 
@@ -670,7 +692,7 @@ const AddEditCourse = ({ onSave }) => {
                         <option value="recorded">Recorded</option>
                       </select>
                     </FormGroup>
-                    {formData.status === "upcoming" && (
+                    {formData.status !== "recorded" && (
                       <FormGroup label="Start Date">
                         <input
                           type="date"
@@ -795,7 +817,81 @@ const AddEditCourse = ({ onSave }) => {
                       />
                     </FormGroup>
                   </div>
+
+                  {formData.status !== "recorded" && (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <FormGroup label={`Weekly class day (${UTC_LABEL})`}>
+                        <select
+                          name="class_weekday"
+                          value={formData.class_weekday}
+                          onChange={handleChange}
+                          className="w-full bg-stone-50 border border-stone-100 rounded-xl px-4 py-2 outline-none appearance-none cursor-pointer font-bold text-stone-800"
+                        >
+                          <option value="">Not set</option>
+                          {WEEKDAYS.map((day, index) => (
+                            <option key={day} value={index}>
+                              {day}
+                            </option>
+                          ))}
+                        </select>
+                      </FormGroup>
+                      <FormGroup label={`Weekly class time (${UTC_LABEL})`}>
+                        <input
+                          type="time"
+                          name="class_time_utc"
+                          value={formData.class_time_utc}
+                          onChange={handleChange}
+                          className="w-full bg-stone-50 border border-stone-100 rounded-xl px-4 py-2 outline-none font-bold text-stone-800"
+                        />
+                        <p className="mt-2 text-xs font-medium text-stone-400">
+                          Visitors see this in their own local time on the
+                          course page.
+                        </p>
+                      </FormGroup>
+                    </div>
+                  )}
                 </div>
+              </section>
+
+              {/* Course Page (structured content shown on the public site) */}
+              <section className="bg-white p-8 rounded-[2rem] border border-stone-200 shadow-sm space-y-8">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2 text-stone-400 font-bold uppercase tracking-widest text-xs">
+                    <span className="w-2 h-2 rounded-full bg-amber-500"></span>
+                    Course Page
+                  </div>
+                  <p className="text-sm text-stone-500">
+                    Fill in the boxes and the course page lays them out the same
+                    way for every course. The Status above decides the badge,
+                    the notice and the button.
+                  </p>
+                </div>
+
+                <CoursePageFields
+                  value={formData.page}
+                  onChange={(page) =>
+                    setFormData((prev) => ({ ...prev, page }))
+                  }
+                />
+
+                {hasOldDescription && (
+                  <details className="rounded-2xl border border-stone-200 bg-stone-50 p-4">
+                    <summary className="cursor-pointer text-sm font-bold text-stone-700">
+                      Old description
+                    </summary>
+                    <p className="mt-2 mb-4 text-xs text-stone-500">
+                      Shown on the course page only while Headline,
+                      Introduction and What you will learn are all empty.
+                    </p>
+                    <TextEditor
+                      htmlElement={formData.description}
+                      onChange={(html) =>
+                        setFormData((prev) => ({ ...prev, description: html }))
+                      }
+                      isEditable={true}
+                    />
+                  </details>
+                )}
               </section>
 
               {/* Course Images & Preview */}
