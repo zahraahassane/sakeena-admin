@@ -136,6 +136,7 @@ export const api = createApi({
     "sendgrid-api",
     "purposes",
     "membership",
+    "members",
     "bundles",
     "siteAnnouncements",
     "siteSettings",

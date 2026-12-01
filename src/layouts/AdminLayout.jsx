@@ -95,7 +95,7 @@ export default function AdminLayout() {
     : location.pathname.startsWith(`/admin/certificates`)
     ? "Generate and manage student certificates for completed courses"
     : location.pathname.startsWith(`/admin/memberships`)
-    ? "Manage subscription plans and course bundles"
+    ? "Manage the membership plan, course bundles and members"
     : location.pathname.startsWith(`/admin/payments`)
     ? "Track payments and platform earnings"
     : location.pathname.startsWith(`/admin/settings`)

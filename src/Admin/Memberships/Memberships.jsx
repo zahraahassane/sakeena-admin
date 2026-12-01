@@ -16,13 +16,20 @@ import toast from "react-hot-toast";
 import EditMembershipModal from "./EditMembershipModal";
 import CreateBundleModal from "./CreateBundleModal";
 import EditBundleModal from "./EditBundleModal";
-import { 
-  useGetMembershipPlanQuery, 
+import {
+  useGetMembershipPlanQuery,
   useGetBundlesQuery,
   useUpdateBundleMutation,
-  useDeleteBundleMutation
+  useDeleteBundleMutation,
 } from "../../Api/adminApi";
 import Pagination from "../../components/Pagination";
+import useUrlParam from "../../hooks/useUrlParam";
+import MembersTab from "./MembersTab";
+
+const PAGE_TABS = [
+  { key: "plan", label: "Plan and bundles" },
+  { key: "members", label: "Members" },
+];
 
 const MembershipCard = ({ plan, onEdit }) => {
   if (!plan) {
@@ -90,7 +97,9 @@ const MembershipCard = ({ plan, onEdit }) => {
               {plan.yearly_available && (
                 <span className="ml-3 text-white/90 text-base">
                   or ${plan.yearly_price}/year
-                  {plan.yearly_savings_percent ? ` (save ${plan.yearly_savings_percent}%)` : ""}
+                  {plan.yearly_savings_percent
+                    ? ` (save ${plan.yearly_savings_percent}%)`
+                    : ""}
                 </span>
               )}
             </div>
@@ -140,7 +149,10 @@ const BundleWebCard = ({
 
   const originalPrice = parseFloat(bundle.original_price || 0);
   const currentPrice = parseFloat(bundle.price || 0);
-  const discount = originalPrice > 0 ? Math.round(((originalPrice - currentPrice) / originalPrice) * 100) : 0;
+  const discount =
+    originalPrice > 0
+      ? Math.round(((originalPrice - currentPrice) / originalPrice) * 100)
+      : 0;
   const creationDate = new Date(bundle.created_at).toLocaleDateString();
 
   return (
@@ -235,10 +247,11 @@ const BundleWebCard = ({
       <div className="flex items-center gap-2 mt-auto">
         <button
           onClick={() => onToggleStatus(bundle)}
-          className={`flex-1 h-10 rounded-[10px] flex items-center justify-center gap-2 font-normal text-base transition-colors ${isPublished
+          className={`flex-1 h-10 rounded-[10px] flex items-center justify-center gap-2 font-normal text-base transition-colors ${
+            isPublished
               ? "bg-neutral-100 text-neutral-700 hover:bg-neutral-200"
               : "bg-green-100 text-green-700 hover:bg-green-200"
-            }`}
+          }`}
         >
           {isPublished ? (
             <>
@@ -284,15 +297,19 @@ const StatCard = ({ icon: Icon, label, value, colorClass, bgClass }) => {
 };
 
 const Memberships = () => {
+  const [tab, setTab] = useUrlParam("tab", "plan");
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isCreateBundleModalOpen, setIsCreateBundleModalOpen] = useState(false);
   const [editingBundle, setEditingBundle] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
 
   // Queries
-  const { data: membershipPlanData, isLoading: isPlanLoading } = useGetMembershipPlanQuery();
-  const { data: bundlesData, isLoading: isBundlesLoading } = useGetBundlesQuery({ page: currentPage });
-  
+  const { data: membershipPlanData, isLoading: isPlanLoading } =
+    useGetMembershipPlanQuery();
+  const { data: bundlesData, isLoading: isBundlesLoading } = useGetBundlesQuery(
+    { page: currentPage },
+  );
+
   // Mutations
   const [updateBundle] = useUpdateBundleMutation();
   const [deleteBundle] = useDeleteBundleMutation();
@@ -303,9 +320,11 @@ const Memberships = () => {
     try {
       await updateBundle({
         id: bundle.id,
-        body: { is_active: !bundle.is_active }
+        body: { is_active: !bundle.is_active },
       }).unwrap();
-      toast.success(bundle.is_active ? "Bundle unpublished" : "Bundle published");
+      toast.success(
+        bundle.is_active ? "Bundle unpublished" : "Bundle published",
+      );
     } catch (err) {
       toast.error(err.data?.error || "Failed to toggle status");
     }
@@ -368,45 +387,63 @@ const Memberships = () => {
     );
   };
 
-
-
   return (
     <div className="p-8 space-y-10 min-h-screen bg-white animate-in fade-in duration-500">
-      {/* Subscription Card */}
-      <div className="w-full">
-        {isPlanLoading ? (
-          <div className="h-64 bg-neutral-100 rounded-2xl animate-pulse"></div>
-        ) : (
-          <MembershipCard
-            plan={membershipPlanData}
-            onEdit={() => setIsEditModalOpen(true)}
-          />
-        )}
+      <div className="flex gap-1 border-b border-neutral-200 -mb-4">
+        {PAGE_TABS.map((t) => (
+          <button
+            key={t.key}
+            onClick={() => setTab(t.key)}
+            className={`px-4 h-10 -mb-px border-b-2 text-sm font-bold transition-colors ${
+              tab === t.key
+                ? "border-greenTeal text-greenTeal"
+                : "border-transparent text-neutral-500 hover:text-neutral-800"
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
       </div>
 
-      {/* Course Bundles Section */}
-      <div className="space-y-6">
-        {/* Header */}
-        <div className="flex flex-col md:flex-row justify-between items-end border-b border-neutral-200 pb-6 gap-4">
-          <div className="space-y-1">
-            <h2 className="text-neutral-800 text-2xl font-bold arimo-font">
-              Course Bundles
-            </h2>
-            <p className="text-neutral-500 text-base arimo-font">
-              Create curated course packages for one-time purchase
-            </p>
+      {tab === "members" ? (
+        <MembersTab />
+      ) : (
+        <>
+          {/* Subscription Card */}
+          <div className="w-full">
+            {isPlanLoading ? (
+              <div className="h-64 bg-neutral-100 rounded-2xl animate-pulse"></div>
+            ) : (
+              <MembershipCard
+                plan={membershipPlanData}
+                onEdit={() => setIsEditModalOpen(true)}
+              />
+            )}
           </div>
-          <button
-            onClick={() => setIsCreateBundleModalOpen(true)}
-            className="bg-greenTeal hover:bg-opacity-80 text-white px-6 py-3 rounded-[10px] font-bold shadow-md transition-all flex items-center gap-2"
-          >
-            <Plus size={20} />
-            Create Bundle
-          </button>
-        </div>
 
-        {/* Stats Row */}
-        {/* <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {/* Course Bundles Section */}
+          <div className="space-y-6">
+            {/* Header */}
+            <div className="flex flex-col md:flex-row justify-between items-end border-b border-neutral-200 pb-6 gap-4">
+              <div className="space-y-1">
+                <h2 className="text-neutral-800 text-2xl font-bold arimo-font">
+                  Course Bundles
+                </h2>
+                <p className="text-neutral-500 text-base arimo-font">
+                  Create curated course packages for one-time purchase
+                </p>
+              </div>
+              <button
+                onClick={() => setIsCreateBundleModalOpen(true)}
+                className="bg-greenTeal hover:bg-opacity-80 text-white px-6 py-3 rounded-[10px] font-bold shadow-md transition-all flex items-center gap-2"
+              >
+                <Plus size={20} />
+                Create Bundle
+              </button>
+            </div>
+
+            {/* Stats Row */}
+            {/* <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <StatCard
             icon={Package}
             label="Total Bundles"
@@ -430,50 +467,53 @@ const Memberships = () => {
           />
         </div> */}
 
-        {/* Bundles Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {isBundlesLoading ? (
-            Array.from({ length: 3 }).map((_, idx) => (
-              <div key={idx} className="h-96 bg-neutral-100 rounded-2xl animate-pulse"></div>
-            ))
-          ) : (
-            bundles.map((bundle) => (
-              <BundleWebCard
-                key={bundle.id}
-                bundle={bundle}
-                onToggleStatus={handleToggleStatus}
-                onRemoveBundle={handleRemoveBundle}
-                onEditBundle={(bundle) => setEditingBundle(bundle)}
+            {/* Bundles Grid */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              {isBundlesLoading
+                ? Array.from({ length: 3 }).map((_, idx) => (
+                    <div
+                      key={idx}
+                      className="h-96 bg-neutral-100 rounded-2xl animate-pulse"
+                    ></div>
+                  ))
+                : bundles.map((bundle) => (
+                    <BundleWebCard
+                      key={bundle.id}
+                      bundle={bundle}
+                      onToggleStatus={handleToggleStatus}
+                      onRemoveBundle={handleRemoveBundle}
+                      onEditBundle={(bundle) => setEditingBundle(bundle)}
+                    />
+                  ))}
+            </div>
+            {bundlesData?.total_pages > 1 && (
+              <Pagination
+                currentPage={currentPage}
+                totalPages={bundlesData.total_pages}
+                onPageChange={setCurrentPage}
               />
-            ))
-          )}
-        </div>
-        {bundlesData?.total_pages > 1 && (
-          <Pagination
-            currentPage={currentPage}
-            totalPages={bundlesData.total_pages}
-            onPageChange={setCurrentPage}
+            )}
+          </div>
+
+          <EditMembershipModal
+            isOpen={isEditModalOpen}
+            onClose={() => setIsEditModalOpen(false)}
+            plan={membershipPlanData}
           />
-        )}
-      </div>
 
-      <EditMembershipModal
-        isOpen={isEditModalOpen}
-        onClose={() => setIsEditModalOpen(false)}
-        plan={membershipPlanData}
-      />
+          <CreateBundleModal
+            isOpen={isCreateBundleModalOpen}
+            onClose={() => setIsCreateBundleModalOpen(false)}
+          />
 
-      <CreateBundleModal
-        isOpen={isCreateBundleModalOpen}
-        onClose={() => setIsCreateBundleModalOpen(false)}
-      />
-
-      {editingBundle && (
-        <EditBundleModal
-          isOpen={!!editingBundle}
-          onClose={() => setEditingBundle(null)}
-          bundle={editingBundle}
-        />
+          {editingBundle && (
+            <EditBundleModal
+              isOpen={!!editingBundle}
+              onClose={() => setEditingBundle(null)}
+              bundle={editingBundle}
+            />
+          )}
+        </>
       )}
     </div>
   );

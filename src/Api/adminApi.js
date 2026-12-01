@@ -1412,6 +1412,17 @@ export const adminApi = api.injectEndpoints({
     }),
 
     // Memberships and Bundles
+    // Members list for the Members tab: search, state filter, counts per state.
+    getMembers: builder.query({
+      query: ({ page = 1, search, state, no_payment } = {}) => {
+        const params = new URLSearchParams({ page });
+        if (search) params.append("search", search);
+        if (state) params.append("state", state);
+        if (no_payment) params.append("no_payment", "1");
+        return `/membership/admin/members/?${params.toString()}`;
+      },
+      providesTags: ["members"],
+    }),
     getMembershipPlan: builder.query({
       query: () => "/membership/plan/",
       providesTags: ["membership"],
@@ -1832,6 +1843,7 @@ export const {
   useIssueCertificatesMutation,
   useGetCertificateCourseSummaryQuery,
   useReissueCertificateMutation,
+  useGetMembersQuery,
   useGetMembershipPlanQuery,
   useCreateMembershipPlanMutation,
   useUpdateMembershipPlanMutation,
