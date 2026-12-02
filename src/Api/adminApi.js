@@ -752,6 +752,15 @@ export const adminApi = api.injectEndpoints({
         Array.isArray(response) ? response : response?.results || [],
       providesTags: ["teachers"],
     }),
+    // Body: { ids: [...] }, every teacher id in the new order (first = top).
+    reorderTeachers: builder.mutation({
+      query: (ids) => ({
+        url: "/teacher-profiles/reorder/",
+        method: "PATCH",
+        body: { ids },
+      }),
+      invalidatesTags: ["teachers"],
+    }),
     getStudentProfiles: builder.query({
       query: (params = {}) => {
         const queryParams = new URLSearchParams();
@@ -1777,6 +1786,7 @@ export const {
   useDeleteEmailTemplateMutation,
   useGetTeacherProfilesQuery,
   useGetAllTeacherProfilesUnpaginatedQuery,
+  useReorderTeachersMutation,
   useGetTeacherProfileMeQuery,
   useGetStudentProfilesQuery,
   useGetTeacherProfileQuery,

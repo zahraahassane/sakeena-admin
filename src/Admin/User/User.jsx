@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Search, Filter } from "lucide-react";
+import { Search, Filter, ArrowUpDown } from "lucide-react";
 import Pagination from "../../components/Pagination";
 import StudentTable from "./StudentTable";
 import TeacherTable from "./TeacherTable";
+import TeacherReorder from "./TeacherReorder";
 import useUrlTab from "../../hooks/useUrlTab";
 import useUrlParam, { useResetPage } from "../../hooks/useUrlParam";
 import AddUserModal from "./AddUserModal";
@@ -50,6 +51,7 @@ const User = () => {
   const [activeTab, setActiveTab] = useUrlTab(["students", "teachers"]);
   const [searchQuery, setSearchQuery] = useUrlParam("search", "");
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isReorderMode, setIsReorderMode] = useState(false);
   const [studentPage, setStudentPage] = useUrlParam("page", 1);
   const [teacherPage, setTeacherPage] = useUrlParam("tpage", 1);
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState("");
@@ -162,9 +164,26 @@ const User = () => {
     }
   };
 
+  if (isReorderMode && activeTab === "teachers") {
+    return (
+      <div className="pt-2 pb-10 animate-in fade-in duration-500">
+        <TeacherReorder onDone={() => setIsReorderMode(false)} />
+      </div>
+    );
+  }
+
   return (
     <div className="pt-2 flex flex-col gap-6 animate-in fade-in duration-500">
-      <div className="flex justify-end w-full">
+      <div className="flex justify-end w-full gap-3">
+        {activeTab === "teachers" && (
+          <button
+            onClick={() => setIsReorderMode(true)}
+            className="border border-stone-200 hover:border-teal-500 hover:text-teal-600 text-stone-500 px-6 py-2 rounded-lg text-sm font-medium arimo-font transition-colors flex items-center gap-2"
+          >
+            <ArrowUpDown className="w-4 h-4" />
+            Reorder
+          </button>
+        )}
         <button
           onClick={() => setIsAddModalOpen(true)}
           className="bg-[#89A6A7] hover:bg-[#729394] text-white px-6 py-2 rounded-lg text-sm font-medium arimo-font transition-colors shadow-sm"
