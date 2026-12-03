@@ -31,6 +31,13 @@ export const FIELD_LABELS = {
   physical_file: "Interior PDF",
   lulu_cover_pdf: "Print cover PDF",
   file: "File",
+  resource_file: "Resource PDF",
+  resource_title: "Resource title",
+  resource_description: "Resource description",
+  resource_pages: "Resource pages",
+  category_id: "Category",
+  excerpt: "Excerpt",
+  content: "Content",
   name: "Name",
 };
 

@@ -21,6 +21,7 @@ import ResourcePdfField, {
   resourceFromBlog,
 } from "../../components/ResourcePdfField";
 import toast from "react-hot-toast";
+import { getApiErrorMessage } from "../../utils/apiError";
 
 const UploadContent = ({ onSave, onBack, editItem }) => {
   const [formData, setFormData] = useState({
@@ -192,10 +193,7 @@ const UploadContent = ({ onSave, onBack, editItem }) => {
         err,
       );
       toast.error(
-        "Error " +
-          (editItem ? "updating" : "adding") +
-          " blog: " +
-          (err.data?.detail || err.message || "Unknown error"),
+        `Error ${editItem ? "updating" : "adding"} blog: ${getApiErrorMessage(err)}`,
       );
     }
   };

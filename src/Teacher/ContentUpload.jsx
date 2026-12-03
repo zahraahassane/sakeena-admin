@@ -13,6 +13,7 @@ import ResourcePdfField, { appendResource, emptyResource } from '../components/R
 import Pagination from '../components/Pagination';
 import { Search } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { getApiErrorMessage } from '../utils/apiError';
 
 export default function ContentUpload() {
   const navigate = useNavigate();
@@ -105,7 +106,7 @@ export default function ContentUpload() {
       setResource({ ...emptyResource });
       setActiveTab('my-content');
     } catch (err) {
-      toast.error('Failed to publish content. Check your inputs and try again.');
+      toast.error(getApiErrorMessage(err, 'Failed to publish content. Check your inputs and try again.'));
       console.error(err);
     }
   };
