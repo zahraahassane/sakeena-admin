@@ -121,7 +121,7 @@ const SortableCourseRow = ({ course, getInstructorName, getStatusLabel }) => {
 
 const Courses = () => {
   const navigate = useNavigate();
-  const [viewMode, setViewMode] = useState("grid");
+  const [viewMode, setViewMode] = useState("list");
   // List filters and page live in the URL so opening a course and coming back
   // (or refreshing) keeps the list as it was.
   const [searchQuery, setSearchQuery] = useUrlParam("search", "");
