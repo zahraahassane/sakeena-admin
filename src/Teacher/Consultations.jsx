@@ -23,11 +23,6 @@ function durationMinutes(start, end) {
   return Math.round((new Date(end) - new Date(start)) / 60000);
 }
 
-function isWithin30Min(scheduledStart) {
-  const diff = new Date(scheduledStart) - Date.now();
-  return diff <= 30 * 60 * 1000 && diff >= -60 * 60 * 1000;
-}
-
 // ── Day Slots Slide-Over ───────────────────────────────────────────────────────
 function DaySlotsPanel({ consultationId, date, onClose }) {
   const { data: slotsRaw, isLoading, isError } = useGetConsultationTimeslotsQuery(
@@ -273,7 +268,6 @@ function SessionsDayPanel({ sessions, date, onClose }) {
             const startTime = formatLocal(slot.scheduled_start, { hour: '2-digit', minute: '2-digit' });
             const endTime = formatLocal(slot.scheduled_end, { hour: '2-digit', minute: '2-digit' }) + ' UTC';
             const duration = durationMinutes(slot.scheduled_start, slot.scheduled_end);
-            const canStart = isWithin30Min(slot.scheduled_start);
 
             return (
               <div key={slot.id} className="p-4 bg-gray-50 rounded-lg border border-gray-200">
@@ -289,19 +283,14 @@ function SessionsDayPanel({ sessions, date, onClose }) {
 
                 {slot.zoom_start_url && (
                   <a
-                    href={canStart ? slot.zoom_start_url : undefined}
+                    href={slot.zoom_start_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    onClick={!canStart ? (e) => e.preventDefault() : undefined}
-                    className={`w-full flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                      canStart
-                        ? 'bg-teal-600 text-white hover:bg-teal-700'
-                        : 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                    }`}
-                    title={canStart ? 'Start Zoom session' : 'Available 30 min before session'}
+                    className="w-full flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors bg-teal-600 text-white hover:bg-teal-700"
+                    title="Start Zoom session"
                   >
                     <Video className="w-4 h-4" />
-                    {canStart ? 'Start Zoom ↗' : 'Start Zoom (not yet)'}
+                    Start Zoom ↗
                   </a>
                 )}
               </div>

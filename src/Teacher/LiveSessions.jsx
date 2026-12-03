@@ -11,11 +11,6 @@ function formatLocal(utcStr, opts) {
   return new Intl.DateTimeFormat('en-US', { ...opts, timeZone: TZ }).format(new Date(utcStr));
 }
 
-function isWithin30Min(scheduledAt) {
-  const diff = new Date(scheduledAt) - Date.now();
-  return diff <= 30 * 60 * 1000 && diff >= -60 * 60 * 1000;
-}
-
 const STATUS_CONFIG = {
   scheduled: { label: 'Scheduled', bg: 'bg-gray-100', text: 'text-gray-600', icon: Calendar },
   upcoming: { label: 'Starting Soon', bg: 'bg-amber-100', text: 'text-amber-700', icon: Clock },
@@ -36,7 +31,6 @@ function StatusBadge({ status }) {
 
 function SessionCard({ session }) {
   const isLive = session.live_status === 'live';
-  const canStart = isLive || (session.scheduled_at && isWithin30Min(session.scheduled_at));
 
   const dateStr = session.scheduled_at
     ? formatLocal(session.scheduled_at, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })
@@ -99,17 +93,14 @@ function SessionCard({ session }) {
 
         {session.zoom_start_url && session.live_status !== 'completed' && (
           <a
-            href={canStart ? session.zoom_start_url : undefined}
+            href={session.zoom_start_url}
             target="_blank"
             rel="noopener noreferrer"
-            onClick={!canStart ? (e) => e.preventDefault() : undefined}
-            title={canStart ? 'Start Zoom session' : 'Available 30 min before start'}
+            title="Start Zoom session"
             className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
               isLive
                 ? 'bg-red-600 hover:bg-red-700 text-white'
-                : canStart
-                ? 'bg-teal-600 hover:bg-teal-700 text-white'
-                : 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                : 'bg-teal-600 hover:bg-teal-700 text-white'
             }`}
           >
             {isLive ? <Radio className="w-4 h-4" /> : <Play className="w-4 h-4 fill-current" />}
