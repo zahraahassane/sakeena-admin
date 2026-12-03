@@ -449,7 +449,7 @@ const Consultants = () => {
     skip: !teacherId,
   });
   const selectedTeacher = teacherId ? { id: teacherId, ...teacherProfile } : null;
-  const [bookedConsultationsView, setBookedConsultationsView] = useState("cards"); // 'cards' or 'table'
+  const [bookedConsultationsView, setBookedConsultationsView] = useState("table"); // 'cards' or 'table'
   const [isConsultationModalOpen, setIsConsultationModalOpen] = useState(false);
   const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false);
   const [isManageRecurringModalOpen, setIsManageRecurringModalOpen] = useState(false);
