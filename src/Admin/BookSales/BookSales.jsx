@@ -25,6 +25,7 @@ const BookSales = () => {
     { label: "Bundle", value: "bundle" },
     { label: "Physical Book", value: "physical_book" },
     { label: "Digital Book", value: "digital_book" },
+    { label: "Certificate", value: "certificate" },
     { label: "Consultation", value: "consultation" },
     { label: "Donation", value: "donation" },
     { label: "Membership", value: "membership" },
@@ -63,6 +64,7 @@ const BookSales = () => {
         bundle: "Bundle",
         digital_book: "Digital Book",
         physical_book: "Physical Book",
+        certificate: "Certificate",
         consultation: "Consultation",
         donation: "Donation",
         membership: "Membership"
@@ -205,7 +207,10 @@ const BookSales = () => {
             placeholder="Search by student name, book title, or order ID..."
             className="w-full pl-10 pr-4 py-2 bg-zinc-100 rounded-lg outline-none text-sm border border-transparent focus:border-teal-500/30 transition-all"
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+              setCurrentPage(1); // A narrower search may have fewer pages
+            }}
           />
         </div>
         <div className="flex items-center gap-2 w-full md:w-auto">
@@ -270,7 +275,7 @@ const BookSales = () => {
           </p>
         </div>
 
-        <SalesTable data={filteredData} isLoading={isLoading} />
+        <SalesTable data={filteredData} isLoading={isLoading} isError={isError} />
 
         {/* Pagination */}
         <div className="border-t border-black/10 bg-white">

@@ -45,6 +45,7 @@ const TYPE_STYLES = {
   "Physical Book": "bg-purple-50 text-purple-700 outline-purple-300",
   "Digital Book": "bg-blue-50 text-blue-700 outline-blue-300",
   Course: "bg-teal-50 text-teal-700 outline-teal-300",
+  Certificate: "bg-emerald-50 text-emerald-700 outline-emerald-300",
   Bundle: "bg-orange-50 text-orange-700 outline-orange-300",
   Consultation: "bg-indigo-50 text-indigo-700 outline-indigo-300",
   Donation: "bg-rose-50 text-rose-700 outline-rose-300",
@@ -239,7 +240,7 @@ const SortableHeader = ({ header }) => {
   );
 };
 
-const SalesTable = ({ data, isLoading }) => {
+const SalesTable = ({ data, isLoading, isError }) => {
   const [layout, setLayout] = useState(loadLayout);
 
   useEffect(() => {
@@ -362,7 +363,9 @@ const SalesTable = ({ data, isLoading }) => {
                 >
                   {isLoading
                     ? "Loading orders..."
-                    : "No orders found matching your search and filter criteria."}
+                    : isError
+                      ? "Could not load sales. Please refresh the page and try again."
+                      : "No orders found matching your search and filter criteria."}
                 </TableCell>
               </TableRow>
             )}
