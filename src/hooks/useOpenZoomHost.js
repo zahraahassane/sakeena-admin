@@ -1,5 +1,6 @@
 import { useState } from "react";
 import toast from "react-hot-toast";
+import { getApiErrorMessage } from "../utils/apiError";
 import {
   useLazyGetLessonStartLinkQuery,
   useLazyGetSlotStartLinkQuery,
@@ -34,7 +35,7 @@ export function useOpenZoomHost() {
     } catch (err) {
       if (tab) tab.close();
       toast.error(
-        err?.data?.error || "Could not get the Zoom host link. Please try again."
+        getApiErrorMessage(err, "Could not get the Zoom host link. Please try again.")
       );
     } finally {
       setLoadingKey(null);
