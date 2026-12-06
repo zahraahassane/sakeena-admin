@@ -161,6 +161,21 @@ export const api = createApi({
         body: credentials,
       }),
     }),
+    // Emails a reset link. Teachers and admins get a link to this site.
+    requestPasswordReset: builder.mutation({
+      query: (body) => ({
+        url: "auth/users/reset_password/",
+        method: "POST",
+        body,
+      }),
+    }),
+    confirmPasswordReset: builder.mutation({
+      query: (body) => ({
+        url: "auth/users/reset_password_confirm/",
+        method: "POST",
+        body,
+      }),
+    }),
     getCategories: builder.query({
       query: () => ({
         url: "course-categories/",
@@ -212,6 +227,8 @@ export const api = createApi({
 
 export const {
   useLoginMutation,
+  useRequestPasswordResetMutation,
+  useConfirmPasswordResetMutation,
   useGetCategoriesQuery,
   useGetCoursesQuery,
   useSetPasswordMutation,

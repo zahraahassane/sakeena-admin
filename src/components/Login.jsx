@@ -3,7 +3,7 @@ import backgroundImage from "../assets/img/login.png";
 import logo from "../assets/img/logo.png";
 import { useRef, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { setAuth } from "@/Redux/features/auth/authSlice";
 import { useLoginMutation } from "../Api/api";
@@ -151,6 +151,14 @@ export default function Login() {
               >
                 {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
               </button>
+            </div>
+            <div className="mt-2 text-right">
+              <Link
+                to="/forgot-password"
+                className="text-sm text-primary hover:underline"
+              >
+                Forgot password?
+              </Link>
             </div>
           </div>
 

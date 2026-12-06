@@ -6,6 +6,8 @@ import ProtectedRoute from "./ProtectedRoute";
 import { useSelector } from "react-redux";
 
 import Login from "../components/Login";
+import ForgotPassword from "../components/ForgotPassword";
+import ResetPassword from "../components/ResetPassword";
 import TeacherDashboard from "../Teacher/TeacherDashboard";
 import PublicProfile from "../Teacher/PublicProfile";
 import MyCourses from "../Teacher/MyCourses";
@@ -65,6 +67,14 @@ const router = createBrowserRouter([
   {
     path: "/login",
     element: <Login />,
+  },
+  {
+    path: "/forgot-password",
+    element: <ForgotPassword />,
+  },
+  {
+    path: "/reset-password/:uid/:token",
+    element: <ResetPassword />,
   },
 
   {
