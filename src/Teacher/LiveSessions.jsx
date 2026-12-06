@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Video, Calendar, Clock, Users, ExternalLink, Play, Radio, CheckCircle, Loader2, AlertCircle } from 'lucide-react';
 import { useGetTeacherLiveSessionsQuery } from '../Api/adminApi';
+import { useOpenZoomHost } from "../hooks/useOpenZoomHost";
 
 // Staff work in UTC everywhere.
 const TZ = 'UTC';
@@ -30,6 +31,7 @@ function StatusBadge({ status }) {
 }
 
 function SessionCard({ session }) {
+  const { openLesson, loadingKey } = useOpenZoomHost();
   const isLive = session.live_status === 'live';
 
   const dateStr = session.scheduled_at
@@ -92,10 +94,10 @@ function SessionCard({ session }) {
         <StatusBadge status={session.live_status} />
 
         {session.zoom_start_url && session.live_status !== 'completed' && (
-          <a
-            href={session.zoom_start_url}
-            target="_blank"
-            rel="noopener noreferrer"
+          <button
+            type="button"
+            onClick={() => openLesson(session.id)}
+            disabled={loadingKey === `lesson:${session.id}`}
             title="Start Zoom session"
             className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
               isLive
@@ -106,7 +108,7 @@ function SessionCard({ session }) {
             {isLive ? <Radio className="w-4 h-4" /> : <Play className="w-4 h-4 fill-current" />}
             {isLive ? 'Join Live' : 'Start Session'}
             <ExternalLink className="w-3 h-3 opacity-70" />
-          </a>
+          </button>
         )}
 
         {session.zoom_join_url && session.live_status === 'completed' && (

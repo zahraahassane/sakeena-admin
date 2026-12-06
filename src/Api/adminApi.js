@@ -1650,6 +1650,18 @@ export const adminApi = api.injectEndpoints({
       providesTags: ["teacherSessions"],
     }),
 
+    // Host links expire ~2h after a meeting is created, so they are fetched fresh
+    // on click and never cached. Use via useOpenZoomHost().
+    getLessonStartLink: builder.query({
+      query: (id) => `/lessons/${id}/start-link/`,
+      keepUnusedDataFor: 0,
+    }),
+
+    getSlotStartLink: builder.query({
+      query: (id) => `/consultation-slots/${id}/start-link/`,
+      keepUnusedDataFor: 0,
+    }),
+
     getTeacherLiveSessions: builder.query({
       query: ({ status, page = 1, page_size = 20 } = {}) => {
         const params = new URLSearchParams({ page, page_size });
@@ -1831,6 +1843,8 @@ export const {
   useGetTeacherUpcomingSessionsQuery,
   useGetConsultationEarningsQuery,
   useGetTeacherLiveSessionsQuery,
+  useLazyGetLessonStartLinkQuery,
+  useLazyGetSlotStartLinkQuery,
   useGetRescheduleRequestsQuery,
   useGetRescheduleRequestDetailsQuery,
   useAcceptRescheduleRequestMutation,

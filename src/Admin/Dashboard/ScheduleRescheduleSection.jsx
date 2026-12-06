@@ -1,8 +1,10 @@
 import React, { useState } from "react";
 import { Calendar, Copy, Check } from "lucide-react";
 import toast from "react-hot-toast";
+import { useOpenZoomHost } from "../../hooks/useOpenZoomHost";
 
 const ScheduleRescheduleSection = ({ classes = [] }) => {
+  const { openLesson, loadingKey } = useOpenZoomHost();
   const [copiedId, setCopiedId] = useState(null);
 
   const formatTime = (isoString) => {
@@ -99,14 +101,14 @@ const ScheduleRescheduleSection = ({ classes = [] }) => {
                       </button>
                     )}
                     {item.zoom_start_url && (
-                      <a
-                        href={item.zoom_start_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
+                      <button
+                        type="button"
+                        onClick={() => openLesson(item.lesson_id)}
+                        disabled={loadingKey === `lesson:${item.lesson_id}`}
                         className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg transition-colors flex-shrink-0 shadow-sm"
                       >
                         Join as Host
-                      </a>
+                      </button>
                     )}
                   </div>
                 )}

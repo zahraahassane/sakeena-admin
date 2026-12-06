@@ -25,8 +25,10 @@ import {
   Calendar,
   Loader2,
 } from "lucide-react";
+import { useOpenZoomHost } from "../../hooks/useOpenZoomHost";
 
 const LessonDetailsModal = ({ lesson, isOpen, onClose }) => {
+  const { openLesson, loadingKey } = useOpenZoomHost();
   if (!isOpen || !lesson) return null;
 
   const renderIcon = () => {
@@ -393,14 +395,14 @@ const LessonDetailsModal = ({ lesson, isOpen, onClose }) => {
                           </div>
                         )}
                       </div>
-                      <a
-                        href={lesson.zoom_start_url}
-                        target="_blank"
-                        rel="noreferrer"
+                      <button
+                        type="button"
+                        onClick={() => openLesson(lesson.id)}
+                        disabled={loadingKey === `lesson:${lesson.id}`}
                         className="w-full py-4 bg-blue-600 hover:bg-blue-700 text-white font-black rounded-2xl shadow-lg transition-all flex items-center justify-center gap-2 inter-font uppercase tracking-widest text-xs"
                       >
                         Launch Meeting <ExternalLink className="w-4 h-4" />
-                      </a>
+                      </button>
                     </div>
                   )}
 

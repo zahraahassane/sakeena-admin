@@ -11,6 +11,7 @@ import {
   useGetTeacherProfileMeQuery,
   useGetConsultationEarningsQuery,
 } from '../Api/adminApi';
+import { useOpenZoomHost } from "../hooks/useOpenZoomHost";
 
 function formatLocal(utcStr, opts = {}) {
   return new Intl.DateTimeFormat('en-US', {
@@ -245,6 +246,7 @@ function AvailabilityCalendar({ consultationId }) {
 
 // ── Sessions Day Panel ────────────────────────────────────────────────────────
 function SessionsDayPanel({ sessions, date, onClose }) {
+  const { openSlot, loadingKey } = useOpenZoomHost();
   const displayDate = formatLocal(date + 'T12:00:00Z', {
     weekday: 'long', month: 'long', day: 'numeric',
   });
@@ -282,16 +284,16 @@ function SessionsDayPanel({ sessions, date, onClose }) {
                 </div>
 
                 {slot.zoom_start_url && (
-                  <a
-                    href={slot.zoom_start_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                  <button
+                    type="button"
+                    onClick={() => openSlot(slot.id)}
+                    disabled={loadingKey === `slot:${slot.id}`}
                     className="w-full flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors bg-teal-600 text-white hover:bg-teal-700"
                     title="Start Zoom session"
                   >
                     <Video className="w-4 h-4" />
                     Start Zoom ↗
-                  </a>
+                  </button>
                 )}
               </div>
             );

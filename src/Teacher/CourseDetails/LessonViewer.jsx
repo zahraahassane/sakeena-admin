@@ -1,6 +1,7 @@
 import YouTubePreview, { extractYouTubeId } from "../../components/YouTubePreview";
 import { X, Download, ExternalLink, Clock, Award, FileText, Radio, AlertCircle } from "lucide-react";
 import { useGetLessonQuizzesQuery, useGetLessonAssignmentsQuery } from "../../Api/adminApi";
+import { useOpenZoomHost } from "../../hooks/useOpenZoomHost";
 
 // ─── Video ────────────────────────────────────────────────────────────────────
 function VideoViewer({ lesson }) {
@@ -91,6 +92,7 @@ function ExternalLinkViewer({ lesson }) {
 
 // ─── Live Session ─────────────────────────────────────────────────────────────
 function LiveViewer({ lesson }) {
+  const { openLesson, loadingKey } = useOpenZoomHost();
   const statusColor = {
     upcoming: "bg-blue-50 text-blue-700 border-blue-200",
     live: "bg-green-50 text-green-700 border-green-200",
@@ -145,15 +147,15 @@ function LiveViewer({ lesson }) {
         </div>
 
         {lesson.zoom_start_url && (
-          <a
-            href={lesson.zoom_start_url}
-            target="_blank"
-            rel="noopener noreferrer"
+          <button
+            type="button"
+            onClick={() => openLesson(lesson.id)}
+            disabled={loadingKey === `lesson:${lesson.id}`}
             className="flex items-center justify-center gap-2 w-full px-4 py-2.5 bg-teal-600 text-white text-sm font-medium rounded-lg hover:bg-teal-700 transition-colors"
           >
             <Radio size={16} />
             Start Meeting
-          </a>
+          </button>
         )}
       </div>
     </div>

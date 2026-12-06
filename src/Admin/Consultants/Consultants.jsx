@@ -51,6 +51,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { toast } from "react-hot-toast";
 import { TIME_ZONE } from "../../utils/utcTime";
+import { useOpenZoomHost } from "../../hooks/useOpenZoomHost";
 
 // Consultation Card Component with Calendar
 const ConsultationCard = ({
@@ -434,6 +435,7 @@ const TAB_KEYS = {
 };
 
 const Consultants = () => {
+  const { openSlot, loadingKey } = useOpenZoomHost();
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -1154,15 +1156,15 @@ const Consultants = () => {
                                     {(slot.zoom_start_url || slot.zoom_join_url) && (
                                       <div className="flex flex-wrap gap-2 pt-1.5 border-t border-stone-50">
                                         {slot.zoom_start_url && (
-                                          <a
-                                            href={slot.zoom_start_url}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
+                                          <button
+                                            type="button"
+                                            onClick={() => openSlot(slot.id)}
+                                            disabled={loadingKey === `slot:${slot.id}`}
                                             className="px-2 py-1 bg-teal-50 text-teal-700 hover:bg-teal-100 rounded-lg text-[10px] font-black uppercase tracking-wider transition-colors inline-flex items-center gap-1"
                                           >
                                             <Video className="w-3 h-3 text-teal-600" />
                                             Start Meeting (Host)
-                                          </a>
+                                          </button>
                                         )}
                                         {slot.zoom_join_url && (
                                           <a
@@ -1263,15 +1265,15 @@ const Consultants = () => {
                                       {(slot.zoom_start_url || slot.zoom_join_url) && (
                                         <div className="flex flex-col gap-1.5 pt-1.5 border-t border-stone-200/50">
                                           {slot.zoom_start_url && (
-                                            <a
-                                              href={slot.zoom_start_url}
-                                              target="_blank"
-                                              rel="noopener noreferrer"
+                                            <button
+                                              type="button"
+                                              onClick={() => openSlot(slot.id)}
+                                              disabled={loadingKey === `slot:${slot.id}`}
                                               className="px-2 py-0.5 bg-teal-50 text-teal-700 hover:bg-teal-100 rounded-md text-[9px] font-black uppercase tracking-wider transition-colors inline-flex items-center gap-1 w-fit"
                                             >
                                               <Video className="w-2.5 h-2.5 text-teal-600" />
                                               Start Meeting (Host)
-                                            </a>
+                                            </button>
                                           )}
                                           {slot.zoom_join_url && (
                                             <a

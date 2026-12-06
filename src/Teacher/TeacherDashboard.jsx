@@ -1,5 +1,6 @@
 import { BookOpen, Video, Upload, Loader2, Calendar, Users, FileText, CheckCircle2, Clock, Radio } from "lucide-react";
 import { useGetTeacherDashboardQuery } from "../Api/adminApi";
+import { useOpenZoomHost } from "../hooks/useOpenZoomHost";
 
 const isSameLocalDay = (a, b) =>
   a.getUTCFullYear() === b.getUTCFullYear() &&
@@ -27,6 +28,7 @@ const URGENT_STATUS = {
 };
 
 export default function TeacherDashboard() {
+  const { openLesson, loadingKey } = useOpenZoomHost();
   const { data: dashboardData, isLoading, isError } = useGetTeacherDashboardQuery();
 
   if (isLoading) {
@@ -152,14 +154,14 @@ export default function TeacherDashboard() {
                             {urgent ? urgent.label : formatDateTime(session.scheduled_at)}
                           </span>
                           {session.zoom_start_url && (
-                            <a
-                              href={session.zoom_start_url}
-                              target="_blank"
-                              rel="noopener noreferrer"
+                            <button
+                              type="button"
+                              onClick={() => openLesson(session.id)}
+                              disabled={loadingKey === `lesson:${session.id}`}
                               className="text-xs text-white font-semibold bg-teal-600 hover:bg-teal-700 rounded-md px-3 py-1.5 transition-colors"
                             >
                               Join as Host
-                            </a>
+                            </button>
                           )}
                         </div>
                       </div>
