@@ -169,7 +169,8 @@ const CouponModal = ({ isOpen, onClose, coupon, onSave, isLoading }) => {
       toast.error("Select at least one product, or choose Whole order");
       return;
     }
-    onSave({ ...formData, ...products });
+    // An empty date box means no expiry; the API wants null, not "".
+    onSave({ ...formData, expires_at: formData.expires_at || null, ...products });
   };
 
   return (
