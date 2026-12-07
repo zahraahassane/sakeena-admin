@@ -1712,6 +1712,10 @@ export const adminApi = api.injectEndpoints({
       },
       providesTags: ["coupons"],
     }),
+    getCouponProducts: builder.query({
+      query: () => "/coupons/products/",
+      providesTags: ["courses", "bundles", "books"],
+    }),
     addCoupon: builder.mutation({
       query: (body) => ({
         url: "/coupons/",
@@ -1935,6 +1939,7 @@ export const {
   useGetQuizAttemptDetailsQuery,
   useGetSalesQuery,
   useGetCouponsQuery,
+  useGetCouponProductsQuery,
   useAddCouponMutation,
   useUpdateCouponMutation,
   useDeleteCouponMutation,

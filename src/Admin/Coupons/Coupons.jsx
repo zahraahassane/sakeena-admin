@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import {
   useGetCouponsQuery,
+  useGetCouponProductsQuery,
   useAddCouponMutation,
   useUpdateCouponMutation,
   useDeleteCouponMutation,
@@ -20,6 +21,96 @@ import {
   Loader2,
 } from "lucide-react";
 
+const PRODUCT_GROUPS = [
+  { key: "courses", label: "Courses", nameField: "title" },
+  { key: "bundles", label: "Bundles", nameField: "name" },
+  { key: "books", label: "Books", nameField: "title" },
+];
+
+const EMPTY_PRODUCTS = { courses: [], bundles: [], books: [] };
+
+const ProductPicker = ({ selected, onChange }) => {
+  const [search, setSearch] = useState("");
+  const { data: products, isLoading } = useGetCouponProductsQuery();
+  const term = search.trim().toLowerCase();
+
+  const toggle = (key, id) => {
+    const ids = selected[key];
+    onChange({
+      ...selected,
+      [key]: ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id],
+    });
+  };
+
+  const selectedCount =
+    selected.courses.length + selected.bundles.length + selected.books.length;
+
+  return (
+    <div className="space-y-3">
+      <div className="relative">
+        <Search
+          className="absolute left-4 top-1/2 -translate-y-1/2 text-neutral-400"
+          size={16}
+        />
+        <input
+          type="text"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search courses, bundles and books..."
+          className="w-full pl-10 pr-4 py-3 bg-gray-50 border border-black/5 rounded-2xl focus:outline-none focus:ring-4 focus:ring-[#7AA4A5]/10 focus:border-[#7AA4A5] transition-all font-medium text-sm"
+        />
+      </div>
+      <div className="max-h-56 overflow-y-auto rounded-2xl border border-black/5 divide-y divide-black/5">
+        {isLoading ? (
+          <div className="p-4 flex justify-center">
+            <Loader2 size={18} className="animate-spin text-[#7AA4A5]" />
+          </div>
+        ) : (
+          PRODUCT_GROUPS.map(({ key, label, nameField }) => {
+            const rows = (products?.[key] || []).filter((p) =>
+              (p[nameField] || "").toLowerCase().includes(term)
+            );
+            if (rows.length === 0) return null;
+            return (
+              <div key={key} className="py-2">
+                <p className="px-4 pb-1 text-[10px] font-black text-neutral-400 uppercase tracking-widest">
+                  {label}
+                </p>
+                {rows.map((p) => (
+                  <label
+                    key={p.id}
+                    className="flex items-center gap-3 px-4 py-2 hover:bg-gray-50 cursor-pointer"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={selected[key].includes(p.id)}
+                      onChange={() => toggle(key, p.id)}
+                      className="accent-[#7AA4A5] w-4 h-4"
+                    />
+                    <span className="text-sm font-medium text-neutral-800">
+                      {p[nameField]}
+                    </span>
+                    {p.is_active === false && (
+                      <span className="text-[10px] font-bold text-neutral-400 uppercase">
+                        Inactive
+                      </span>
+                    )}
+                  </label>
+                ))}
+              </div>
+            );
+          })
+        )}
+      </div>
+      <p className="text-xs font-bold text-neutral-500">
+        {selectedCount === 0
+          ? "Select at least one product."
+          : `${selectedCount} selected. The discount is taken off these products only.`}
+      </p>
+    </div>
+  );
+};
+
 const CouponModal = ({ isOpen, onClose, coupon, onSave, isLoading }) => {
   const [formData, setFormData] = useState({
     code: "",
@@ -28,6 +119,8 @@ const CouponModal = ({ isOpen, onClose, coupon, onSave, isLoading }) => {
     is_active: true,
     expires_at: "",
   });
+  const [limitToProducts, setLimitToProducts] = useState(false);
+  const [selectedProducts, setSelectedProducts] = useState(EMPTY_PRODUCTS);
 
   useEffect(() => {
     if (coupon) {
@@ -38,6 +131,15 @@ const CouponModal = ({ isOpen, onClose, coupon, onSave, isLoading }) => {
         is_active: coupon.is_active !== undefined ? coupon.is_active : true,
         expires_at: coupon.expires_at ? coupon.expires_at.slice(0, 16) : "",
       });
+      const products = {
+        courses: coupon.courses || [],
+        bundles: coupon.bundles || [],
+        books: coupon.books || [],
+      };
+      setSelectedProducts(products);
+      setLimitToProducts(
+        products.courses.length + products.bundles.length + products.books.length > 0
+      );
     } else {
       setFormData({
         code: "",
@@ -46,6 +148,8 @@ const CouponModal = ({ isOpen, onClose, coupon, onSave, isLoading }) => {
         is_active: true,
         expires_at: "",
       });
+      setSelectedProducts(EMPTY_PRODUCTS);
+      setLimitToProducts(false);
     }
   }, [coupon, isOpen]);
 
@@ -57,12 +161,20 @@ const CouponModal = ({ isOpen, onClose, coupon, onSave, isLoading }) => {
       toast.error("Please fill in all required fields");
       return;
     }
-    onSave(formData);
+    const products = limitToProducts ? selectedProducts : EMPTY_PRODUCTS;
+    if (
+      limitToProducts &&
+      products.courses.length + products.bundles.length + products.books.length === 0
+    ) {
+      toast.error("Select at least one product, or choose Whole order");
+      return;
+    }
+    onSave({ ...formData, ...products });
   };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-white w-full max-w-md rounded-[2.5rem] shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
+      <div className="bg-white w-full max-w-lg max-h-[90vh] flex flex-col rounded-[2.5rem] shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
         <div className="p-8 border-b border-black/5 flex justify-between items-center bg-gray-50/50">
           <div>
             <h2 className="text-2xl font-black text-neutral-900 arimo-font">
@@ -80,7 +192,7 @@ const CouponModal = ({ isOpen, onClose, coupon, onSave, isLoading }) => {
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-8 space-y-6">
+        <form onSubmit={handleSubmit} className="p-8 space-y-6 overflow-y-auto">
           <div className="space-y-4">
             <div>
               <label className="block text-xs font-black text-neutral-700 uppercase tracking-widest mb-2">
@@ -144,6 +256,37 @@ const CouponModal = ({ isOpen, onClose, coupon, onSave, isLoading }) => {
                 }
                 className="w-full px-5 py-3.5 bg-gray-50 border border-black/5 rounded-2xl focus:outline-none focus:ring-4 focus:ring-[#7AA4A5]/10 focus:border-[#7AA4A5] transition-all font-bold text-sm"
               />
+            </div>
+
+            <div>
+              <label className="block text-xs font-black text-neutral-700 uppercase tracking-widest mb-2">
+                Applies To
+              </label>
+              <div className="grid grid-cols-2 gap-2 mb-3">
+                {[
+                  { value: false, label: "Whole order" },
+                  { value: true, label: "Selected products" },
+                ].map((opt) => (
+                  <button
+                    key={opt.label}
+                    type="button"
+                    onClick={() => setLimitToProducts(opt.value)}
+                    className={`px-4 py-3 rounded-2xl border text-xs font-black uppercase tracking-widest transition-all ${
+                      limitToProducts === opt.value
+                        ? "bg-[#7AA4A5] border-[#7AA4A5] text-white"
+                        : "bg-gray-50 border-black/5 text-neutral-500 hover:bg-gray-100"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+              {limitToProducts && (
+                <ProductPicker
+                  selected={selectedProducts}
+                  onChange={setSelectedProducts}
+                />
+              )}
             </div>
 
             <div className="flex items-center gap-3 pt-2">
@@ -355,6 +498,9 @@ const Coupons = () => {
                   Discount
                 </th>
                 <th className="px-8 py-6 text-[10px] font-black text-neutral-400 uppercase tracking-widest">
+                  Applies To
+                </th>
+                <th className="px-8 py-6 text-[10px] font-black text-neutral-400 uppercase tracking-widest">
                   Status
                 </th>
                 <th className="px-8 py-6 text-[10px] font-black text-neutral-400 uppercase tracking-widest">
@@ -369,14 +515,14 @@ const Coupons = () => {
               {isLoading ? (
                 [1, 2, 3].map((i) => (
                   <tr key={i} className="animate-pulse">
-                    <td colSpan="5" className="px-8 py-6">
+                    <td colSpan="6" className="px-8 py-6">
                       <div className="h-8 bg-gray-100 rounded-xl w-full"></div>
                     </td>
                   </tr>
                 ))
               ) : coupons.length === 0 ? (
                 <tr>
-                  <td colSpan="5" className="px-8 py-24 text-center">
+                  <td colSpan="6" className="px-8 py-24 text-center">
                     <div className="flex flex-col items-center">
                       <Ticket size={48} className="text-gray-200 mb-4" />
                       <p className="text-neutral-400 font-bold">
@@ -414,6 +560,22 @@ const Coupons = () => {
                           {coupon.discount_type}
                         </span>
                       </div>
+                    </td>
+                    <td className="px-8 py-6 max-w-xs">
+                      {coupon.applies_to?.length ? (
+                        <span
+                          className="text-xs font-bold text-neutral-700"
+                          title={coupon.applies_to.map((p) => p.name).join(", ")}
+                        >
+                          {coupon.applies_to[0].name}
+                          {coupon.applies_to.length > 1 &&
+                            ` +${coupon.applies_to.length - 1} more`}
+                        </span>
+                      ) : (
+                        <span className="text-xs font-bold text-neutral-400">
+                          Whole order
+                        </span>
+                      )}
                     </td>
                     <td className="px-8 py-6">
                       <button
