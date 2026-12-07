@@ -39,6 +39,23 @@ export const FIELD_LABELS = {
   excerpt: "Excerpt",
   content: "Content",
   name: "Name",
+  headline: "Headline",
+  intro: "Short introduction",
+  learning_outcomes: "What you will learn",
+  outline: "Course outline",
+  audience: "Who is this course for",
+  highlight_title: "Special feature box title",
+  highlight_body: "Special feature box text",
+  certificate_type: "Certificate type",
+  cpd_hours: "CPD hours",
+  teacher_ids: "Teachers",
+  duration_in_weeks: "Duration in weeks",
+  total_hours: "Total hours",
+  hours_per_session: "Hours per session",
+  class_time_utc: "Class time",
+  class_weekday: "Class day",
+  preview_video: "Preview video",
+  thumbnail: "Thumbnail",
 };
 
 const humanize = (field) =>

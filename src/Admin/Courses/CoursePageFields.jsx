@@ -25,7 +25,21 @@ const inputClass =
 let keySeq = 0;
 const newKey = () => `row-${Date.now()}-${keySeq++}`;
 
-export const CERTIFICATE_TYPES = ["CPD Certificate", "Certificate of Completion"];
+// Match the server's per-box limits on the course page lists.
+const AUDIENCE_MAX_LENGTH = 300;
+const ROW_MAX_LENGTH = 600;
+
+const CharCount = ({ text, max }) => (
+  <p
+    className={`text-right text-xs ${
+      text.length >= max ? "text-red-500" : "text-stone-400"
+    }`}
+  >
+    {text.length} / {max}
+  </p>
+);
+
+export const CERTIFICATE_TYPES =["CPD Certificate", "Certificate of Completion"];
 
 export const emptyCoursePage = () => ({
   headline: "",
@@ -253,20 +267,28 @@ const CoursePageFields = ({ value, onChange }) => {
           addLabel="Add a point"
           renderFields={(row, update) => (
             <div className="grid grid-cols-1 md:grid-cols-[2fr_3fr] gap-2">
-              <input
-                type="text"
-                value={row.point}
-                onChange={(e) => update({ point: e.target.value })}
-                placeholder="Break the overthinking cycle"
-                className={`${inputClass} font-bold`}
-              />
-              <input
-                type="text"
-                value={row.detail}
-                onChange={(e) => update({ detail: e.target.value })}
-                placeholder="and challenge negative thoughts."
-                className={inputClass}
-              />
+              <div>
+                <input
+                  type="text"
+                  value={row.point}
+                  maxLength={ROW_MAX_LENGTH}
+                  onChange={(e) => update({ point: e.target.value })}
+                  placeholder="Break the overthinking cycle"
+                  className={`${inputClass} font-bold`}
+                />
+                <CharCount text={row.point} max={ROW_MAX_LENGTH} />
+              </div>
+              <div>
+                <input
+                  type="text"
+                  value={row.detail}
+                  maxLength={ROW_MAX_LENGTH}
+                  onChange={(e) => update({ detail: e.target.value })}
+                  placeholder="and challenge negative thoughts."
+                  className={inputClass}
+                />
+                <CharCount text={row.detail} max={ROW_MAX_LENGTH} />
+              </div>
             </div>
           )}
         />
@@ -288,17 +310,21 @@ const CoursePageFields = ({ value, onChange }) => {
               <input
                 type="text"
                 value={row.title}
+                maxLength={ROW_MAX_LENGTH}
                 onChange={(e) => update({ title: e.target.value })}
                 placeholder="Understand Your Mind: Why You Think, Feel & React"
                 className={`${inputClass} font-bold`}
               />
+              <CharCount text={row.title} max={ROW_MAX_LENGTH} />
               <textarea
                 rows={2}
                 value={row.description}
+                maxLength={ROW_MAX_LENGTH}
                 onChange={(e) => update({ description: e.target.value })}
                 placeholder="What this session covers, and any practice."
                 className={inputClass}
               />
+              <CharCount text={row.description} max={ROW_MAX_LENGTH} />
             </>
           )}
         />
@@ -311,13 +337,17 @@ const CoursePageFields = ({ value, onChange }) => {
           blank={{ text: "" }}
           addLabel="Add a line"
           renderFields={(row, update) => (
-            <input
-              type="text"
-              value={row.text}
-              onChange={(e) => update({ text: e.target.value })}
-              placeholder="Anyone who feels stuck in overthinking"
-              className={inputClass}
-            />
+            <>
+              <input
+                type="text"
+                value={row.text}
+                maxLength={AUDIENCE_MAX_LENGTH}
+                onChange={(e) => update({ text: e.target.value })}
+                placeholder="Anyone who feels stuck in overthinking"
+                className={inputClass}
+              />
+              <CharCount text={row.text} max={AUDIENCE_MAX_LENGTH} />
+            </>
           )}
         />
       </Field>

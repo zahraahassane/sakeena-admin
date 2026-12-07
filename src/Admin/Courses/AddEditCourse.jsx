@@ -22,6 +22,7 @@ import CoursePageFields, {
 } from "./CoursePageFields";
 import { getCourseTeachers } from "../../utils/courseTeachers";
 import { UTC_LABEL } from "../../utils/utcTime";
+import { getApiErrorMessage } from "../../utils/apiError";
 import {
   useCreateCourseMutation,
   useUpdateCourseMutation,
@@ -120,7 +121,19 @@ const AddEditCourse = ({ onSave }) => {
     ? teachersResponse
     : teachersResponse?.results || [];
 
+  // The details query refetches after any course change, including a failed
+  // save or adding a category. Only fill the form when a course is first
+  // opened or right after our own save succeeded, so unsaved edits survive.
+  const loadedCourseIdRef = useRef(null);
+  const syncAfterSaveRef = useRef(false);
+
   useEffect(() => {
+    if (!courseDetails) return;
+    const isNewCourse = loadedCourseIdRef.current !== courseDetails.id;
+    if (!isNewCourse && !syncAfterSaveRef.current) return;
+    loadedCourseIdRef.current = courseDetails.id;
+    syncAfterSaveRef.current = false;
+
     const cleanHtml = (html) => {
       if (!html) return "";
 
@@ -164,6 +177,7 @@ const AddEditCourse = ({ onSave }) => {
         level: courseDetails.level || "beginner",
         total_hours: courseDetails.total_hours || "",
         hours_per_session: courseDetails.hours_per_session || "",
+        thumbnail: null,
         thumbnailPreview: courseDetails.thumbnail || null,
         preview_video: extractYoutubeId(courseDetails.preview_video || ""),
         learningObjectives: courseDetails.learningObjectives || [],
@@ -416,6 +430,8 @@ const AddEditCourse = ({ onSave }) => {
         payload.append("preview_video", formData.preview_video);
       }
 
+      // Refill the form from the saved course (cleaned text, new thumbnail URL).
+      syncAfterSaveRef.current = true;
       if (courseId) {
         await updateCourse({ id: courseId, data: payload }).unwrap();
         toast.success("Course updated successfully!");
@@ -426,55 +442,15 @@ const AddEditCourse = ({ onSave }) => {
         navigate(`/admin/courses-management/edit/${response.id}`);
         setActiveTab("Course Curriculum");
       }
-
-      // Clear the form on success
-      setFormData({
-        title: "",
-        subtitle: "",
-        description: "",
-        teachers: [],
-        category: "",
-        status: "upcoming",
-        price: "",
-        duration_in_weeks: "",
-        level: "beginner",
-        total_hours: "",
-        hours_per_session: "",
-        thumbnail: null,
-        thumbnailPreview: null,
-        preview_video: "",
-        learningObjectives: [],
-        requirements: [],
-        curriculum: [
-          {
-            id: 1,
-            title: "Getting Started",
-            lessons: [
-              {
-                id: 101,
-                title: "Course Overview & Welcome",
-                type: "video",
-                duration: "05:45",
-              },
-            ],
-          },
-        ],
-        start_date: "",
-        class_weekday: "",
-        class_time_utc: "",
-        page: emptyCoursePage(),
-        is_active: true,
-      });
-      setCourseId(null);
+      // Don't upload the same thumbnail file again on the next save.
+      setFormData((prev) => ({ ...prev, thumbnail: null }));
       if (onSave) onSave(); // Notify parent to refresh list if needed
     } catch (err) {
+      // Keep everything typed so far; the refetch after a failed save must not
+      // overwrite it.
+      syncAfterSaveRef.current = false;
       console.error("Failed to save course:", err);
-      const errorMsg = err?.data
-        ? Object.entries(err.data)
-            .map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(", ") : v}`)
-            .join("\n")
-        : "Failed to save course.";
-      toast.error(errorMsg);
+      toast.error(getApiErrorMessage(err, "Failed to save course."));
     }
   };
 
