@@ -52,8 +52,7 @@ export const FIELD_LABELS = {
   duration_in_weeks: "Duration in weeks",
   total_hours: "Total hours",
   hours_per_session: "Hours per session",
-  class_time_utc: "Class time",
-  class_weekday: "Class day",
+  class_schedule: "Weekly classes",
   preview_video: "Preview video",
   thumbnail: "Thumbnail",
 };

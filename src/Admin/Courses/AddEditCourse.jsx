@@ -33,6 +33,9 @@ import {
   useGetAllTeacherProfilesUnpaginatedQuery,
 } from "../../Api/adminApi";
 
+let classKeySeq = 0;
+const newClassKey = () => `class-${Date.now()}-${classKeySeq++}`;
+
 const WEEKDAYS = [
   "Monday",
   "Tuesday",
@@ -92,8 +95,7 @@ const AddEditCourse = ({ onSave }) => {
       },
     ],
     start_date: "",
-    class_weekday: "",
-    class_time_utc: "",
+    class_schedule: [],
     page: emptyCoursePage(),
     is_active: true,
   });
@@ -184,12 +186,11 @@ const AddEditCourse = ({ onSave }) => {
         requirements: courseDetails.requirements || [],
         curriculum: courseDetails.curriculum || [],
         start_date: courseDetails.start_date || "",
-        class_weekday:
-          courseDetails.class_weekday === null ||
-          courseDetails.class_weekday === undefined
-            ? ""
-            : String(courseDetails.class_weekday),
-        class_time_utc: (courseDetails.class_time_utc || "").slice(0, 5),
+        class_schedule: (courseDetails.class_schedule || []).map((c) => ({
+          _key: newClassKey(),
+          weekday: String(c.weekday),
+          time: (c.time || "").slice(0, 5),
+        })),
         page: coursePageFromCourse(courseDetails),
         is_active:
           courseDetails.is_active !== undefined
@@ -198,6 +199,23 @@ const AddEditCourse = ({ onSave }) => {
       }));
     }
   }, [courseDetails]);
+
+  const setClassSchedule = (update) =>
+    setFormData((prev) => ({
+      ...prev,
+      class_schedule: update(prev.class_schedule),
+    }));
+  const addClassRow = () =>
+    setClassSchedule((rows) => [
+      ...rows,
+      { _key: newClassKey(), weekday: "", time: "" },
+    ]);
+  const updateClassRow = (key, patch) =>
+    setClassSchedule((rows) =>
+      rows.map((r) => (r._key === key ? { ...r, ...patch } : r)),
+    );
+  const removeClassRow = (key) =>
+    setClassSchedule((rows) => rows.filter((r) => r._key !== key));
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -390,6 +408,10 @@ const AddEditCourse = ({ onSave }) => {
       toast.error("Please set the hours per session.");
       return;
     }
+    if (formData.class_schedule.some((c) => c.weekday === "" || !c.time)) {
+      toast.error("Pick a day and a time for each weekly class, or remove the empty row.");
+      return;
+    }
     const pageError = coursePageError(formData.page);
     if (pageError) {
       toast.error(pageError);
@@ -416,8 +438,15 @@ const AddEditCourse = ({ onSave }) => {
         payload.append("hours_per_session", formData.hours_per_session);
       // Sent whatever the status, so switching status never loses them.
       payload.append("start_date", formData.start_date || "");
-      payload.append("class_weekday", formData.class_weekday);
-      payload.append("class_time_utc", formData.class_time_utc);
+      payload.append(
+        "class_schedule",
+        JSON.stringify(
+          formData.class_schedule.map((c) => ({
+            weekday: Number(c.weekday),
+            time: c.time,
+          })),
+        ),
+      );
       appendCoursePage(payload, formData.page);
       if (formData.thumbnail instanceof File) {
         payload.append("thumbnail", formData.thumbnail);
@@ -813,36 +842,61 @@ const AddEditCourse = ({ onSave }) => {
                   </div>
 
                   {formData.status !== "recorded" && (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      <FormGroup label={`Weekly class day (${UTC_LABEL})`} optional>
-                        <select
-                          name="class_weekday"
-                          value={formData.class_weekday}
-                          onChange={handleChange}
-                          className="w-full bg-stone-50 border border-stone-100 rounded-xl px-4 py-2 outline-none appearance-none cursor-pointer font-bold text-stone-800"
+                    <FormGroup label={`Weekly classes (${UTC_LABEL})`} optional>
+                      <div className="space-y-2">
+                        {formData.class_schedule.map((row) => (
+                          <div
+                            key={row._key}
+                            className="grid grid-cols-[1fr_1fr_auto] gap-3 items-center"
+                          >
+                            <select
+                              value={row.weekday}
+                              onChange={(e) =>
+                                updateClassRow(row._key, { weekday: e.target.value })
+                              }
+                              aria-label="Class day"
+                              className="w-full bg-stone-50 border border-stone-100 rounded-xl px-4 py-2 outline-none appearance-none cursor-pointer font-bold text-stone-800"
+                            >
+                              <option value="">Pick a day</option>
+                              {WEEKDAYS.map((day, index) => (
+                                <option key={day} value={index}>
+                                  {day}
+                                </option>
+                              ))}
+                            </select>
+                            <input
+                              type="time"
+                              value={row.time}
+                              onChange={(e) =>
+                                updateClassRow(row._key, { time: e.target.value })
+                              }
+                              aria-label="Class time"
+                              className="w-full bg-stone-50 border border-stone-100 rounded-xl px-4 py-2 outline-none font-bold text-stone-800"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => removeClassRow(row._key)}
+                              aria-label="Remove this class"
+                              className="p-2 text-stone-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={addClassRow}
+                          className="inline-flex items-center gap-2 px-4 py-2 text-sm font-bold text-teal-700 bg-teal-50 hover:bg-teal-100 rounded-xl transition-colors"
                         >
-                          <option value="">Not set</option>
-                          {WEEKDAYS.map((day, index) => (
-                            <option key={day} value={index}>
-                              {day}
-                            </option>
-                          ))}
-                        </select>
-                      </FormGroup>
-                      <FormGroup label={`Weekly class time (${UTC_LABEL})`} optional>
-                        <input
-                          type="time"
-                          name="class_time_utc"
-                          value={formData.class_time_utc}
-                          onChange={handleChange}
-                          className="w-full bg-stone-50 border border-stone-100 rounded-xl px-4 py-2 outline-none font-bold text-stone-800"
-                        />
-                        <p className="mt-2 text-xs font-medium text-stone-400">
-                          Visitors see this in their own local time on the
-                          course page.
-                        </p>
-                      </FormGroup>
-                    </div>
+                          <Plus className="w-4 h-4" /> Add a class day
+                        </button>
+                      </div>
+                      <p className="mt-2 text-xs font-medium text-stone-400">
+                        One row per class each week, each with its own time.
+                        Visitors see these in their own local time on the
+                        course page.
+                      </p>
+                    </FormGroup>
                   )}
                 </div>
               </section>
